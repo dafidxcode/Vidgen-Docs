@@ -68,7 +68,7 @@
                 "video-dari-gambar": {
                   "summary": "Menganimasikan gambar karakter",
                   "value": {
-                    "model": "seedance-2.5-promo",
+                    "model": "seedance-2.5-v3",
                     "prompt": "karakter ini melambaikan tangan ke kamera",
                     "references": [
                       {
@@ -93,13 +93,12 @@
                 "motion-control": {
                   "summary": "Transfer gerakan, prompt boleh kosong",
                   "value": {
-                    "model": "kling-mc-3-0",
+                    "model": "vg-motion",
                     "prompt": "",
                     "references": [
                       { "id": "ref_api_1762261900_gerakan.mp4", "type": "video" },
                       { "id": "ref_api_1762261901_karakter.png", "type": "image" }
-                    ],
-                    "parameters": { "orientation": "video" }
+                    ]
                   }
                 }
               }
@@ -295,7 +294,7 @@
                   "model": {
                     "type": "string",
                     "description": "Id model target. Menentukan aturan durasi dan cara penyimpanan.",
-                    "example": "kling-mc-3-0"
+                    "example": "vg-motion"
                   }
                 }
               }
@@ -457,7 +456,7 @@
       },
       "JobStatus": {
         "type": "string",
-        "enum": ["queued", "dispatching", "processing", "succeeded", "failed", "cancelled"]
+        "enum": ["queued", "dispatching", "processing", "succeeded", "failed"]
       },
       "MediaCategory": {
         "type": "string",
@@ -474,8 +473,8 @@
           },
           "prompt": {
             "type": "string",
-            "description": "Wajib kecuali model motion control. Disaring lebih dulu sebelum diteruskan.",
-            "maxLength": 2500
+            "description": "Wajib kecuali model motion control. Maksimal 5.000 karakter; model motion dibatasi 2.500 karakter. Disaring lebih dulu sebelum diteruskan.",
+            "maxLength": 5000
           },
           "parameters": {
             "type": "object",

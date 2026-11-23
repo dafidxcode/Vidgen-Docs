@@ -74,7 +74,7 @@ class Vidgen:
         delay = interval
         while True:
             job = self.job(job_id)
-            if job["status"] in {"succeeded", "failed", "cancelled"}:
+            if job["status"] in {"succeeded", "failed"}:
                 return job
             if time.monotonic() + delay > deadline:
                 return job
@@ -139,7 +139,7 @@ from vidgen import Vidgen, VidgenError, estimate_credits
 
 api = Vidgen()
 
-MODEL = "seedance-2.5-promo"
+MODEL = "seedance-2.5-v3"
 PARAMS = {"duration": "5", "ratio": "16:9", "resolution": "480p"}
 
 model = next((m for m in api.models()["video"] if m["id"] == MODEL), None)

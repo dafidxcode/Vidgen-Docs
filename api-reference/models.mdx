@@ -73,7 +73,7 @@ for m in models["video"]:
           Nilai valid untuk `parameters.duration`.
         </ResponseField>
         <ResponseField name="ratios" type="array<string>">
-          Nilai valid untuk `parameters.ratio`. `auto` selalu diterima dan tidak divalidasi.
+          Nilai valid untuk `parameters.ratio`. `auto` lolos validasi, tetapi hanya model yang mencantumkannya yang benar-benar menuruti rasio gambar masukan.
         </ResponseField>
         <ResponseField name="resolutions" type="array<string>">
           Nilai valid untuk `parameters.resolution`.
@@ -87,17 +87,35 @@ for m in models["video"]:
         <ResponseField name="maxReferenceAudios" type="number">
           Batas audio referensi.
         </ResponseField>
+        <ResponseField name="maxReferenceVideoTotalSeconds" type="number">
+          Batas TOTAL durasi semua video referensi, bila model membatasinya.
+        </ResponseField>
+        <ResponseField name="minReferenceImagesWithVideo" type="number">
+          Jumlah gambar minimum saat ada video referensi (mis. R2V Omni).
+        </ResponseField>
+        <ResponseField name="maxReferenceImagesWithVideo" type="number">
+          Jumlah gambar maksimum saat ada video referensi.
+        </ResponseField>
+        <ResponseField name="transparentMinImages" type="number">
+          Syarat minimum gambar referensi untuk `background: transparent`.
+        </ResponseField>
+        <ResponseField name="transparentMaxImages" type="number">
+          Syarat maksimum gambar referensi untuk `background: transparent`.
+        </ResponseField>
+        <ResponseField name="gifT2iOnly" type="boolean">
+          `true` bila output GIF hanya tersedia untuk text-to-image.
+        </ResponseField>
         <ResponseField name="minReferenceVideos" type="number">
           Jumlah video referensi minimum. Hanya muncul bila lebih dari 0; permintaan tanpa video dijawab `400` sebelum kredit terpotong.
         </ResponseField>
         <ResponseField name="qualities" type="array<string>">
-          Nilai valid untuk `parameters.quality`. Hanya muncul pada model yang mendukungnya, dan ikut menentukan harga lewat kunci `quality:resolution`.
+          Nilai valid untuk `parameters.quality`. Hanya muncul pada model yang mendukungnya; saat ini tidak mengubah harga — harga gambar mengikuti resolusi.
         </ResponseField>
         <ResponseField name="backgrounds" type="array<string>">
           Nilai valid untuk `parameters.background`, misal `auto`, `opaque`, `transparent`.
         </ResponseField>
         <ResponseField name="outputFormats" type="array<string>">
-          Nilai valid untuk `parameters.output_format`, misal `png`, `jpeg`, `webp`.
+          Nilai valid untuk `parameters.output_format`, misal `png`, `jpeg`, `webp`, `gif` (GIF hanya T2I).
         </ResponseField>
         <ResponseField name="supportsNegativePrompt" type="boolean">
           Hanya muncul bila `true`. Artinya `parameters.negative_prompt` diteruskan ke generator.
@@ -150,7 +168,7 @@ for m in models["video"]:
       },
       {
         "id": "gemini-omni-1.2-unlimited",
-        "label": "Gemini Omni 1.2 Flash (Unlimited)",
+        "label": "Gemini Omni 1.2 Flash",
         "category": "Video",
         "mode": "video",
         "creditsDefault": 0,
@@ -158,11 +176,13 @@ for m in models["video"]:
         "priceMatrix": {},
         "capabilities": {
           "durations": ["15"],
-          "ratios": ["16:9", "9:16", "1:1"],
+          "ratios": ["16:9", "9:16"],
           "resolutions": ["720p", "1080p"],
           "maxReferenceImages": 3,
           "maxReferenceVideos": 1,
           "maxReferenceAudios": 0,
+          "minReferenceImagesWithVideo": 1,
+          "maxReferenceImagesWithVideo": 1,
           "feature": "create"
         }
       }
@@ -178,19 +198,20 @@ for m in models["video"]:
         "priceMatrix": { "1K": 0.6, "2K": 0.8, "4K": 1.1 },
         "capabilities": {
           "durations": [],
-          "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+          "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
           "resolutions": ["1K", "2K", "4K"],
           "maxReferenceImages": 16,
           "maxReferenceVideos": 0,
           "maxReferenceAudios": 0,
           "qualities": ["low", "medium", "high", "xhigh", "max"],
           "backgrounds": ["auto", "opaque", "transparent"],
-          "outputFormats": ["png", "jpeg", "webp"]
+          "outputFormats": ["png", "jpeg", "webp", "gif"],
+          "gifT2iOnly": true
         }
       },
       {
         "id": "vidgen-image-unlimited",
-        "label": "Vidgen Image (Unlimited)",
+        "label": "Vidgen Image Spicy",
         "category": "Image",
         "mode": "image",
         "creditsDefault": 0,
@@ -210,10 +231,10 @@ for m in models["video"]:
     "audio": [
       {
         "id": "suno-v6",
-        "label": "Suno V6",
+        "label": "Suno Music",
         "category": "Audio",
         "mode": "audio",
-        "creditsDefault": 2,
+        "creditsDefault": 3,
         "unlimitedOnly": false,
         "priceMatrix": {},
         "capabilities": {
@@ -248,13 +269,13 @@ for m in models["video"]:
     Sembunyikan pilihan yang tidak ada di capabilities model terpilih: `durations`, `ratios`, `resolutions`, lalu `qualities`, `backgrounds`, dan `outputFormats` bila kunci itu ada. Untuk referensi, tampilkan uploader gambar hanya bila `maxReferenceImages > 0`, dan seterusnya untuk video dan audio. Validasi di sisi kamu sebelum mengirim memangkas permintaan yang pasti ditolak server.
   </Accordion>
   <Accordion title="Hitung perkiraan biaya">
-    Tirukan urutan pencarian harga server: `quality:resolution` → `resolution:duration` → `duration` → `resolution` → `creditsDefault`. Beberapa model hanya mengisi sebagian kombinasi (matriks jarang); kunci yang tidak ada jatuh ke tingkat berikutnya, bukan ke error. Referensi belum menambah biaya.
+    Tirukan urutan pencarian harga server: `quality:resolution` → `resolution:duration` → `duration` → `resolution` → `creditsDefault`. Beberapa model hanya mengisi sebagian kombinasi (matriks jarang); kunci yang tidak ada jatuh ke tingkat berikutnya, bukan ke error. Surcharge referensi diterapkan terpisah: Seedream 5.0 Pro +0,1/gambar, Seedream 5.5 +0,3/gambar, Qwen +0,1/gambar.
   </Accordion>
   <Accordion title="Model Unlimited bukan model gratis">
     `unlimitedOnly: true` berarti model itu hanya untuk pemilik paket Unlimited aktif. `creditsDefault`-nya `0` karena tagihannya masuk kuota, bukan karena gratis untuk semua akun. Tanpa langganan, `POST /api/v1/generate` menjawab `403` dengan `code: "unlimited_required"` sebelum kredit tersentuh. Untuk menampilkan pilihan yang benar ke pengguna biasa, saring `models.video.filter((m) => !m.unlimitedOnly)`.
   </Accordion>
   <Accordion title="Model kuota Unlimited: video dan gambar">
-    Paket Unlimited membuka dua model kuota. `gemini-omni-1.2-unlimited` (video) menerima 1-3 gambar (I2I) atau 1 gambar + 1 video (ref-to-video) dengan durasi `15`, resolusi `720p`/`1080p`; antreannya 1-20 di Vidgen dan dikirim satu per satu. `vidgen-image-unlimited` (gambar) menerima maksimal satu gambar referensi dan hanya melayani `1:1`, `4:3`, atau `3:4`. Baca `maxReferenceImages`, `maxReferenceVideos`, `ratios`, dan `durations` dari katalog, jangan hardcode. Lihat [Konkurensi & batas pemakaian](/concepts/concurrency-limits).
+    Paket Unlimited membuka dua model kuota. `gemini-omni-1.2-unlimited` (video) menerima 1-3 gambar (I2I) atau tepat 1 video + 1 gambar (ref-to-video) dengan durasi `15`, rasio `16:9`/`9:16`, resolusi `720p`/`1080p`; antreannya 1-20 di Vidgen dan dikirim satu per satu. `vidgen-image-unlimited` (gambar) menerima maksimal satu gambar referensi dan hanya melayani `1:1`, `4:3`, atau `3:4`. Baca `maxReferenceImages`, `maxReferenceVideos`, `ratios`, dan `durations` dari katalog, jangan hardcode. Lihat [Konkurensi & batas pemakaian](/concepts/concurrency-limits).
 
     Watermark sparkle Gemini pada hasil video `gemini-omni-1.2-unlimited` dihapus otomatis sebelum job menjadi `succeeded`: tanpa biaya kredit tambahan, tanpa parameter khusus, dan menambah sekitar 1–3 menit waktu proses (ada satu percobaan ulang bila pembersihan gagal sementara). URL hasil selalu menunjuk ke berkas bersih.
   </Accordion>

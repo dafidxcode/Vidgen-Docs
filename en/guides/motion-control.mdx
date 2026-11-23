@@ -1,125 +1,112 @@
 ---
-title: "Motion control via the API"
-description: "Transfer motion from a reference video onto your character: duration rules, orientation, file limits, and how it is billed."
-keywords: ["motion control", "motion transfer", "kling motion", "reference video", "orientation"]
+title: "Motion control"
+description: "Transfer movement from a reference video to a character image. Duration rules, reference limits, and billing for Vidgen motion models."
+keywords: ["motion control", "motion transfer", "vidgen motion", "reference video"]
 ---
 
-Motion control takes the **motion** from a video and applies it to the **character** in your image. The result is a new video: face and style from the image, motion from the video.
+Motion control takes **movement** from a reference video and applies it to a **character** image. These models are marked `capabilities.feature === "motion"` in [`GET /api/v1/models`](/en/api-reference/models).
 
-Models in this group are marked `capabilities.feature === "motion"` in [`GET /api/v1/models`](/en/api-reference/models). Three are active: `kling-mc-3-0` and `kling-mc-3-0-pro` (duration from the video), plus `vg-motion` (15 second duration, up to 10 images + 5 reference videos). The example below uses `kling-mc-3-0`:
+Currently the only active motion model is **`vg-motion`** (label **Vidgen Motion**).
 
 | Field | Value |
 | --- | --- |
-| `id` | `kling-mc-3-0` |
-| `label` | Kling Motion Control 3.0 Standard |
-| `creditsDefault` | 3 (per second: 3 credits/second) |
-| `priceMatrix` | Per second, `"3"` … `"30"` (3s = 3 … 30s = 30) |
+| `id` | `vg-motion` |
+| `creditsDefault` | 15 |
+| `priceMatrix` | `15s` = 15 credits |
+| `capabilities.durations` | `15` (fixed) |
 | `capabilities.resolutions` | `720p` |
-| `capabilities.ratios` | `16:9`, `9:16` (set by `orientation`, not `ratio`) |
-| `capabilities.maxReferenceImages` | 1 |
-| `capabilities.maxReferenceVideos` | 1 |
-| `capabilities.motion` | `{ "minDurationSec": 3, "maxDurationSec": 30 }` |
+| `capabilities.ratios` | `16:9`, `9:16` |
+| `capabilities.maxReferenceImages` | 10 |
+| `capabilities.maxReferenceVideos` | 5 |
+| `capabilities.minReferenceVideos` | 1 |
+| `capabilities.maxReferenceVideoTotalSeconds` | 15 |
+| `capabilities.motion` | `{ "minDurationSec": 1, "maxDurationSec": 15, "durationFromReference": false }` |
 
 <Tip>
-  Do not hardcode `kling-mc-3-0`. Filter the catalog with `capabilities.feature === "motion"` so your code keeps working when motion models are added or replaced.
+  Do not hardcode `vg-motion`. Filter the catalog with `capabilities.feature === "motion"` so your code keeps working when motion models change.
 </Tip>
 
 ```js theme={null}
 const { models } = await (await fetch("https://vidgen.id/api/v1/models")).json();
 const motion = models.video.filter((m) => m.capabilities.feature === "motion");
-
-for (const m of motion) {
-  console.log(m.id, m.creditsDefault, m.capabilities.motion);
-}
+for (const m of motion) console.log(m.id, m.creditsDefault, m.capabilities.motion);
 ```
 
 ## Three-step flow
 
 <Steps>
   <Step title="Upload the motion video">
-    Include the target model id so the server applies the motion duration rules (3–30 seconds) and does **not** trim the video to 14.5 seconds.
+    Include `model=vg-motion` on upload. Motion references are not auto-trimmed; the 15-second total rule is enforced before the job is created.
 
 ```bash theme={null}
 curl -X POST https://vidgen.id/api/v1/upload \
-  -H "Authorization: Bearer vg_KEY_KAMU" \
+  -H "Authorization: Bearer vg_KEY" \
   -F "file=@motion.mp4" \
-  -F "model=kling-mc-3-0"
+  -F "model=vg-motion"
 ```
-
-    The response contains `asset.duration`. Keep that number — your output duration will match it (rounded up).
   </Step>
-  <Step title="Upload the character image">
-    A photo or illustration you want animated. A front-facing face gives the most stable result. Upload with the same `model`.
+  <Step title="Upload a character image (optional)">
+    A front-facing, evenly lit photo/illustration gives the most stable result.
 
 ```bash theme={null}
 curl -X POST https://vidgen.id/api/v1/upload \
-  -H "Authorization: Bearer vg_KEY_KAMU" \
+  -H "Authorization: Bearer vg_KEY" \
   -F "file=@character.png" \
-  -F "model=kling-mc-3-0"
+  -F "model=vg-motion"
 ```
   </Step>
-  <Step title="Send the job with both references">
-    Order does not determine the role — the `type` field does. Exactly one image and one video; more or fewer is answered `400`.
+  <Step title="Create the job">
+    At least one reference video. At most 10 images + 5 videos, with **total video duration ≤ 15 seconds**. Output duration stays 15 seconds.
 
 ```json theme={null}
 {
-  "model": "kling-mc-3-0",
+  "model": "vg-motion",
   "prompt": "",
   "references": [
     { "id": "ref_api_1762261900_motion.mp4", "type": "video", "url": "/api/media/ref_api_1762261900_motion.mp4" },
     { "id": "ref_api_1762261901_character.png", "type": "image", "url": "/api/media/ref_api_1762261901_character.png" }
-  ],
-  "parameters": { "orientation": "video" }
+  ]
 }
 ```
 
-    `prompt` may be an empty string: the server fills it with a neutral instruction before forwarding.
+    `prompt` may be an empty string; the server fills in a neutral instruction.
   </Step>
 </Steps>
 
-## Rules enforced by the server
+## Server-enforced rules
 
 | Aspect | Rule |
 | --- | --- |
-| `prompt` | May be empty. Maximum 2,500 characters; longer is rejected `400` before any credit is deducted. |
-| `parameters.duration` | Ignored. The server re-measures the stored reference video and overwrites the value. |
-| Duration rounding | Up (`Math.ceil`). A 10.2 second video counts as 11 seconds. |
-| Reference video range | 3–30 seconds, read from `capabilities.motion`. Outside the range → `400`. |
-| Reference count | Exactly 1 image + 1 video. |
-| `parameters.orientation` | `"image"` or `"video"`. Any other value falls back to `"video"`. |
-| `orientation: "image"` | Reference video maximum 10 seconds. Longer → `400` with a message telling you to switch to `"video"`. |
-| `parameters.ratio` | Does not set the output ratio on motion models; `orientation` does. |
-| Price | Billed per second from the reference video duration. `kling-mc-3-0` = 3 credits/second; `kling-mc-3-0-pro` = 2 credits/second. |
+| `prompt` | May be empty; max 2,500 characters. |
+| `parameters.duration` | Ignored; output stays 15 seconds (`durationFromReference: false`). |
+| Reference videos | At least 1, at most 5; total duration ≤ 15 seconds. |
+| Reference images | At most 10. |
+| Video format | MP4/WebM; duration must be readable by the server. |
+| Price | Flat 15 credits per job (`priceMatrix["15s"]`), not per second. |
 
 <Warning>
-  Always compute the estimate from the chosen model's `priceMatrix` + `creditsDefault`, not from the number on this page. A 10.2 second reference video is rounded up to 11 seconds, so the charge is 11 × the per-second rate.
+  Always estimate cost from the model's `priceMatrix`. Longer or multiple reference videos do not add cost on this model, but total duration is still capped at 15 seconds.
 </Warning>
-
-## Why you cannot set the duration yourself
-
-The server re-measures the video length from the file that is actually stored, then overwrites `parameters.duration` with the result. If the server trusted the client's number, a 30 second video could be reported as 3 seconds and slip past `maxDurationSec`.
-
-That means: if you need a 6 second output, **trim the reference video to 6 seconds before uploading**. Sending `duration: "6"` alongside a 20 second video does not shorten anything.
 
 ## Reference video format
 
-Export **MP4** when you can. WebM is not rejected outright: for motion models the server converts it to MP4 first so the duration can be read. The conversion uses ffmpeg on the server, so a corrupt file or a stream without length metadata is still answered:
+Prefer **MP4**. WebM for motion models is converted server-side to MP4 so duration can be read. Files without readable duration are rejected:
 
 ```json 400 theme={null}
 {
-  "error": "Durasi video referensi tidak bisa dibaca. Unggah ulang videonya (format MP4) sebelum generate."
+  "error": "The reference video duration could not be read. Upload the video again (MP4 format) before generating."
 }
 ```
 
-Transcode it yourself and upload again:
+Transcode locally if needed:
 
 ```bash theme={null}
 ffmpeg -i broken.webm -c:v libx264 -preset veryfast -crf 20 -movflags +faststart out.mp4
 ```
 
-Besides duration, the reference video must also meet the general limits: at least 300,000 total pixels and a shortest side of at least 360 px. Full details are in [Reference media](/en/concepts/reference-media).
+General reference limits: total pixels ≥ 300,000 and shortest side ≥ 360 px. See [Reference media](/en/concepts/reference-media).
 
-## Complete example: upload to result
+## Full example
 
 ```js motion_control.js theme={null}
 import { readFile } from "node:fs/promises";
@@ -136,7 +123,7 @@ async function upload(path, filename, mime, model) {
   return (await res.json()).asset;
 }
 
-const MODEL = "kling-mc-3-0";
+const MODEL = "vg-motion";
 const motion = await upload("motion.mp4", "motion.mp4", "video/mp4", MODEL);
 const character = await upload("character.png", "character.png", "image/png", MODEL);
 
@@ -147,33 +134,24 @@ const res = await fetch(`${BASE}/generate`, {
     model: MODEL,
     prompt: "",
     references: [motion, character],
-    parameters: { orientation: "video" },
     idempotencyKey: `mc-${character.id}-${motion.id}`,
   }),
 });
 
 const { job } = await res.json();
 console.log(job.id, job.status, job.creditsCharged);
-// Continue with polling GET /jobs/{id} — see the Node.js guide.
 ```
-
-<Note>
-  The `idempotencyKey` in that example is built from both asset ids, so the same reference pair is not charged twice if the request is repeated. Change that pattern if you actually want a different result from the same files.
-</Note>
 
 ## Pre-flight checklist
 
 <AccordionGroup>
   <Accordion title="Motion video">
-    One MP4 file, 3–30 seconds (maximum 10 seconds when `orientation: "image"`). Clear motion, subject stays in frame, stable lighting, no text burned into the image.
+    One or more MP4s with total duration ≤ 15 seconds. Clear motion, subject stays in frame, stable lighting, no burned-in text.
   </Accordion>
   <Accordion title="Character image">
-    Exactly one image. Shortest side at least 300 px, front-facing face, not covered by objects, style consistent with what you want in the final result.
+    Front-facing, evenly lit, sufficient resolution.
   </Accordion>
-  <Accordion title="Is the model still active?">
-    Fetch `GET /api/v1/models` and make sure your motion id is there. A disabled model is answered `409`, not `400` — do not try another spelling, move to an available model.
-  </Accordion>
-  <Accordion title="Cost and balance">
-    Check `GET /api/v1/user/credits` before sending a batch. Motion control still consumes the daily video quota and is subject to the same concurrency limits as regular generation.
+  <Accordion title="Price">
+    One job = 15 credits. Read `priceMatrix`/`creditsDefault` from the catalog.
   </Accordion>
 </AccordionGroup>

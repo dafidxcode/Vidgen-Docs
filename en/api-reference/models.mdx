@@ -73,7 +73,7 @@ for m in models["video"]:
           Valid values for `parameters.duration`.
         </ResponseField>
         <ResponseField name="ratios" type="array<string>">
-          Valid values for `parameters.ratio`. `auto` is always accepted and is not validated.
+          Valid values for `parameters.ratio`. `auto` passes validation, but only models that list it actually follow the input image ratio.
         </ResponseField>
         <ResponseField name="resolutions" type="array<string>">
           Valid values for `parameters.resolution`.
@@ -87,17 +87,35 @@ for m in models["video"]:
         <ResponseField name="maxReferenceAudios" type="number">
           Reference audio limit.
         </ResponseField>
+        <ResponseField name="maxReferenceVideoTotalSeconds" type="number">
+          Maximum TOTAL duration of all reference videos, when the model limits it.
+        </ResponseField>
+        <ResponseField name="minReferenceImagesWithVideo" type="number">
+          Minimum images when a reference video is present (e.g. Omni R2V).
+        </ResponseField>
+        <ResponseField name="maxReferenceImagesWithVideo" type="number">
+          Maximum images when a reference video is present.
+        </ResponseField>
+        <ResponseField name="transparentMinImages" type="number">
+          Minimum image references required for `background: transparent`.
+        </ResponseField>
+        <ResponseField name="transparentMaxImages" type="number">
+          Maximum image references allowed for `background: transparent`.
+        </ResponseField>
+        <ResponseField name="gifT2iOnly" type="boolean">
+          `true` when GIF output is text-to-image only.
+        </ResponseField>
         <ResponseField name="minReferenceVideos" type="number">
           Minimum reference video count. Only emitted when greater than 0; a request without a video is answered `400` before any credit is deducted.
         </ResponseField>
         <ResponseField name="qualities" type="array<string>">
-          Valid values for `parameters.quality`. Only emitted on models that support it, and it also drives the price through the `quality:resolution` key.
+          Valid values for `parameters.quality`. Only emitted on models that support it; it does not change the price today — image pricing follows resolution.
         </ResponseField>
         <ResponseField name="backgrounds" type="array<string>">
           Valid values for `parameters.background`, e.g. `auto`, `opaque`, `transparent`.
         </ResponseField>
         <ResponseField name="outputFormats" type="array<string>">
-          Valid values for `parameters.output_format`, e.g. `png`, `jpeg`, `webp`.
+          Valid values for `parameters.output_format`, e.g. `png`, `jpeg`, `webp`, `gif` (GIF is T2I only).
         </ResponseField>
         <ResponseField name="supportsNegativePrompt" type="boolean">
           Only emitted when `true`. Means `parameters.negative_prompt` is forwarded to the generator.
@@ -150,7 +168,7 @@ for m in models["video"]:
       },
       {
         "id": "gemini-omni-1.2-unlimited",
-        "label": "Gemini Omni 1.2 Flash (Unlimited)",
+        "label": "Gemini Omni 1.2 Flash",
         "category": "Video",
         "mode": "video",
         "creditsDefault": 0,
@@ -158,11 +176,13 @@ for m in models["video"]:
         "priceMatrix": {},
         "capabilities": {
           "durations": ["15"],
-          "ratios": ["16:9", "9:16", "1:1"],
+          "ratios": ["16:9", "9:16"],
           "resolutions": ["720p", "1080p"],
           "maxReferenceImages": 3,
           "maxReferenceVideos": 1,
           "maxReferenceAudios": 0,
+          "minReferenceImagesWithVideo": 1,
+          "maxReferenceImagesWithVideo": 1,
           "feature": "create"
         }
       }
@@ -178,19 +198,20 @@ for m in models["video"]:
         "priceMatrix": { "1K": 0.6, "2K": 0.8, "4K": 1.1 },
         "capabilities": {
           "durations": [],
-          "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+          "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
           "resolutions": ["1K", "2K", "4K"],
           "maxReferenceImages": 16,
           "maxReferenceVideos": 0,
           "maxReferenceAudios": 0,
           "qualities": ["low", "medium", "high", "xhigh", "max"],
           "backgrounds": ["auto", "opaque", "transparent"],
-          "outputFormats": ["png", "jpeg", "webp"]
+          "outputFormats": ["png", "jpeg", "webp", "gif"],
+          "gifT2iOnly": true
         }
       },
       {
         "id": "vidgen-image-unlimited",
-        "label": "Vidgen Image (Unlimited)",
+        "label": "Vidgen Image Spicy",
         "category": "Image",
         "mode": "image",
         "creditsDefault": 0,
@@ -210,10 +231,10 @@ for m in models["video"]:
     "audio": [
       {
         "id": "suno-v6",
-        "label": "Suno V6",
+        "label": "Suno Music",
         "category": "Audio",
         "mode": "audio",
-        "creditsDefault": 2,
+        "creditsDefault": 3,
         "unlimitedOnly": false,
         "priceMatrix": {},
         "capabilities": {
@@ -248,13 +269,13 @@ for m in models["video"]:
     Hide options that are not in the selected model's capabilities: `durations`, `ratios`, `resolutions`, then `qualities`, `backgrounds`, and `outputFormats` when those keys exist. Show an image uploader only when `maxReferenceImages > 0`, and so on for video and audio. Validating on your side avoids requests the server would certainly reject.
   </Accordion>
   <Accordion title="Estimate the cost">
-    Mirror the server's price lookup order: `quality:resolution` → `resolution:duration` → `duration` → `resolution` → `creditsDefault`. Some models only fill part of the combinations (sparse matrix); a missing key falls through to the next level, not to an error. References add no cost.
+    Mirror the server's price lookup order: `quality:resolution` → `resolution:duration` → `duration` → `resolution` → `creditsDefault`. Some models only fill part of the combinations (sparse matrix); a missing key falls through to the next level, not to an error. Reference surcharges apply separately: Seedream 5.0 Pro +0.1/image, Seedream 5.5 +0.3/image, Qwen +0.1/image.
   </Accordion>
   <Accordion title="Unlimited models are not free models">
     `unlimitedOnly: true` means the model is only for accounts with an active Unlimited plan. Its `creditsDefault` is `0` because the charge comes out of the quota, not because it is free for everyone. Without a subscription, `POST /api/v1/generate` answers `403` with `code: "unlimited_required"` before any credit is touched. To show the right choices to ordinary users, filter `models.video.filter((m) => !m.unlimitedOnly)`.
   </Accordion>
   <Accordion title="Unlimited quota models: video and image">
-    The Unlimited plan unlocks two quota models. `gemini-omni-1.2-unlimited` (video) accepts 1-3 images (I2I) or 1 image + 1 video (ref-to-video) at duration `15`, resolution `720p`/`1080p`; its queue holds 1-20 jobs on the Vidgen side and forwards them one at a time. `vidgen-image-unlimited` (image) accepts at most one image reference and only serves `1:1`, `4:3`, or `3:4`. Read `maxReferenceImages`, `maxReferenceVideos`, `ratios`, and `durations` from the catalog; do not hardcode them. See [Concurrency & usage limits](/en/concepts/concurrency-limits).
+    The Unlimited plan unlocks two quota models. `gemini-omni-1.2-unlimited` (video) accepts 1-3 images (I2I) or exactly 1 video + 1 image (ref-to-video) at duration `15`, ratio `16:9`/`9:16`, resolution `720p`/`1080p`; its queue holds 1-20 jobs on the Vidgen side and forwards them one at a time. `vidgen-image-unlimited` (image) accepts at most one image reference and only serves `1:1`, `4:3`, or `3:4`. Read `maxReferenceImages`, `maxReferenceVideos`, `ratios`, and `durations` from the catalog; do not hardcode them. See [Concurrency & usage limits](/en/concepts/concurrency-limits).
 
     The Gemini sparkle watermark on `gemini-omni-1.2-unlimited` video results is removed automatically before the job becomes `succeeded`: no extra credit charge, no special parameter, and roughly 1–3 minutes of added processing time (with one retry if cleaning fails transiently). The result URL always points to the clean file.
   </Accordion>

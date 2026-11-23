@@ -1,133 +1,137 @@
 ---
 title: "Reference media"
-description: "Send images, video, or audio as references — through the upload endpoint or a public URL — and understand the technical limits."
+description: "Send images, videos, or audio as references — via the upload endpoint or public URLs — and understand the technical limits."
 keywords: ["image to video", "reference video", "upload api", "reference duration limits"]
 ---
 
-References go into the `references` field of the `POST /api/v1/generate` body. There are two ways to provide them.
+References go in the `references` body of `POST /api/v1/generate`. There are two ways to provide them.
 
 <Note>
-  Not every model accepts references. Each model has its own `maxReferenceImages`, `maxReferenceVideos`, and `maxReferenceAudios` limits — some are `0` for a given kind. Read those numbers from `GET /api/v1/models` instead of hardcoding a list of ids.
+  Not every model accepts references. Each model has its own `maxReferenceImages`, `maxReferenceVideos`, and `maxReferenceAudios` — some are `0`. Read them from `GET /api/v1/models`; never hardcode.
 </Note>
 
-## Method 1 — upload first (recommended)
+## Option 1 — upload first (recommended)
 
 ```bash theme={null}
 curl -X POST https://vidgen.id/api/v1/upload \
-  -H "Authorization: Bearer vg_KEY_KAMU" \
-  -F "file=@karakter.png" \
-  -F "model=seedance-2.5-promo"
+  -H "Authorization: Bearer vg_KEY" \
+  -F "file=@character.png" \
+  -F "model=seedance-2.5-v3"
 ```
 
 ```json theme={null}
 {
   "success": true,
   "asset": {
-    "id": "ref_api_1762261900_karakter.png",
-    "url": "/api/media/ref_api_1762261900_karakter.png",
-    "file_url": "/api/media/ref_api_1762261900_karakter.png",
+    "id": "ref_api_1762261900_character.png",
+    "url": "/api/media/ref_api_1762261900_character.png",
+    "file_url": "/api/media/ref_api_1762261900_character.png",
     "type": "image",
-    "filename": "ref_api_1762261900_karakter.png",
+    "filename": "ref_api_1762261900_character.png",
     "width": 1024,
     "height": 1024
   }
 }
 ```
 
-Then paste the whole `asset` object into `references`:
+Then send the whole `asset` object in `references`:
 
 ```json theme={null}
 {
-  "model": "seedance-2.5-promo",
-  "prompt": "karakter ini berlari menembus hutan pinus",
-  "references": [{ "id": "ref_api_1762261900_karakter.png", "type": "image", "url": "/api/media/..." }]
+  "model": "seedance-2.5-v3",
+  "prompt": "this character runs through a pine forest",
+  "references": [{ "id": "ref_api_1762261900_character.png", "type": "image", "url": "/api/media/..." }]
 }
 ```
 
-The `model` field at upload time **is not required but it matters**: the server uses the target model to decide the duration rules (for example the extra leeway for motion control) and how the file is stored. If you omit it, the file is handled with the general rules.
+The `model` field on upload is **optional but important**: the server uses the target model for duration rules and storage behavior. For models that accept many references, uploads are prepared server-side so a job does not depend on a staging file on another machine.
 
 <Warning>
-  The `filename` in the response is the name in server storage, not the name of the file you sent. Keep `id` and `url` exactly as returned; do not build paths yourself.
+  `filename` is the server storage name, not the original upload name. Store `id`, `url`, and `filename` exactly as returned.
 </Warning>
 
-## Method 2 — public URL
-
-Send an object containing `url` and let the server download it:
+## Option 2 — public URL
 
 ```json theme={null}
 "references": [
-  { "url": "https://cdn.tokokamu.com/images/produk.png", "type": "image" }
+  { "url": "https://cdn.example.com/images/product.png", "type": "image" }
 ]
 ```
 
-- The server uses a 20 second timeout. Slow URLs, or ones that protect themselves against bots, fail with `400`.
-- `type` may be omitted; the server detects it from the file contents (not from the extension). Stating `type` explicitly makes the behavior easier to predict.
-- The downloaded file is kept in Vidgen's temporary storage, so you do not need to upload it a second time.
+- The server uses a 20-second timeout. Slow/protected URLs fail with `400`.
+- `type` is optional; the server detects the file content.
+- Downloaded files are stored temporarily by Vidgen.
 
 <Info>
-  For URLs that need private headers (signed URLs, tokens), make sure the link is still valid when the request is made. The server sends no headers at all while downloading.
+  For signed URLs/tokens, make sure the link is still valid when the request is made. The server sends no extra headers when downloading.
 </Info>
 
-## Limits enforced by the server
+## Server-enforced limits
 
 | Aspect | Limit |
 | --- | --- |
 | File size | 100 MB |
-| Detected formats | Images JPG/PNG/WebP, video MP4/WebM, audio MP3/WAV |
-| Number of files | 60 uploads per hour per account (`429` + `Retry-After` header) |
-| Image too small | Shortest side below 100 px is rejected |
-| Image too large | If the shortest side < 300 px, the longest side > 1920 px, the total > 4 million px, or > 3 MB → the server downscales automatically to a longest side of 1920 px |
-| Video/audio duration (general) | 2–15 seconds |
-| Video > 15 seconds (general) | Automatically trimmed to about 14.5 seconds |
-| Motion control reference video duration | 3–30 seconds; maximum 10 seconds when orientation follows the image |
-| Motion control reference video resolution | Minimum 300,000 total pixels and a shortest side of at least 360 px |
-| Motion control with unreadable duration | Rejected — export as MP4, not WebM |
+| Formats | Images JPG/PNG/WebP/GIF, video MP4/WebM, audio MP3/WAV |
+| Upload count | 60 files/hour per account (`429` + `Retry-After`) |
+| Image too small | Shortest side < 100 px rejected |
+| Image too large | Shortest side < 300 px, longest side > 1920 px, > 4 MP, or > 3 MB → auto-scaled to 1920 px |
+| General video/audio duration | 2–15 seconds |
+| Video > 15 seconds (general) | Auto-trimmed to about 14.5 seconds |
+| Motion control | Reference video 1–30 seconds; `vg-motion` **total all videos ≤ 15 seconds** |
+| Reference video resolution | Total ≥ 300,000 px and shortest side ≥ 360 px |
+| Motion control with unreadable duration | Rejected — export as MP4 |
 
-## Maximum counts per model
+## Per-model maximums
 
-The limits **differ per model** and are published in the catalog. This table is only a snapshot as of 19 November 2026; the source of truth remains `capabilities.maxReferenceImages`, `maxReferenceVideos`, and `maxReferenceAudios`.
+The source of truth remains `capabilities.maxReferenceImages`, `maxReferenceVideos`, `maxReferenceAudios`, and `maxReferenceVideoTotalSeconds`.
 
-| Video model | Images | Video | Audio |
+| Video model | Images | Videos | Audio |
 | --- | --- | --- | --- |
-| `seedance-2.5-promo` | 30 | 1 | 1 |
-| `seedance-2.5-nf` | 10 | 3 | 0 |
-| `seedance-2.5-flash` | 9 | 0 | 0 |
-| `vg-seedance-2.0` | 10 | 0 | 0 |
-| `wan-3.0` | 9 | 3 | 3 |
+| `gemini-omni-1.2-unlimited` | 3 | 1 | 0 |
+| `seedance-2.5-v3` | 30 | 3 | 3 |
+| `seedance-2.5-flash-v3` | 10 | 3 | 3 |
+| `seedance-2.0-standard-v3` | 9 | 3 | 3 |
+| `seedance-2.0-fast-v3` | 9 | 3 | 3 |
+| `seedance-2.0-mini-v3` | 9 | 3 | 3 |
+| `wan-3.0-v3` | 10 | 3 | 3 |
+| `wan-3.0-prime-v3` | 6 | 1 | 0 |
 | `kling-4.0` | 10 | 5 | 0 |
-| `muse-video` | 4 | 0 | 0 |
 | `minimax-h3` | 9 | 3 | 3 |
+| `minimax-h3-spicy-v5` | 9 | 0 | 0 |
+| `muse-video` | 4 | 0 | 0 |
+| `muse-video-v5` | 4 | 0 | 0 |
 | `gemini-omni-flash-1-1` | 7 | 0 | 0 |
-| `grok-imagine-1.5-fast` | 7 | 0 | 0 |
-| `kling-mc-3-0` | 1 | 1 | 0 |
-| `kling-mc-3-0-pro` | 1 | 1 | 0 |
 | `vg-motion` | 10 | 5 | 0 |
 | `vg-uncensored` | 10 | 5 | 0 |
-| `gemini-omni-1.2-unlimited` | 3 | 1 | 0 |
+| `grok-imagine-spicy-v3` | 1 | 0 | 0 |
+| `grok-imagine-1.5-fast` | 7 | 0 | 0 |
 
-Image models accept **images only**: 16 images for GPT Image 2.5/2.6, 14 for Nano Banana, 10 for Seedream 5.0/5.5, 9 for Wan 2.7 Spicy, 3 for Qwen Image 3.0, and 1 for Vidgen Image (Unlimited). Video and audio are always `0`.
+Extra limits:
+
+- `vg-motion` requires at least 1 video and total video duration ≤ **15 seconds**.
+- `vg-uncensored` total video duration ≤ **15 seconds**.
+- `gemini-omni-1.2-unlimited` accepts 1–3 images **or** exactly 1 video + 1 image; video without an image is rejected.
+- Seedance audio: `seedance-2.5-v3` total audio 30 seconds and requires an image/video; `seedance-2.5-flash-v3` supports audio-only (30 seconds); 2.0 variants cap total audio at 15 seconds and require an image/video.
+
+Image models accept **images only**: 16 for GPT Image 2.5/2.6, 14 for Nano Banana, 10 for Seedream 5.0/5.5, 9 for Wan 2.7 Spicy, 3 for Qwen Image 3.0, and 1 for Vidgen Image Spicy. Video and audio are always `0`.
 
 <Note>
-  Sending video or audio to an image model is always rejected with `400`, whatever the count. A model with a `0` limit for a kind also rejects that kind.
+  Sending video/audio to an image model always returns `400`. A model with a `0` limit for a type also rejects that type.
 </Note>
-
-<Warning>
-  `gemini-omni-1.2-unlimited` accepts 1-3 images **or** 1 video together with 1 image. A video without a paired image is rejected. `vidgen-image-unlimited` accepts **one** image reference only; more is rejected `400`.
-</Warning>
 
 ## Practices that prevent failures
 
 <AccordionGroup>
-  <Accordion title="Upload an asset once, reuse it many times">
-    An uploaded asset can be used in many jobs as long as the file still exists. While you keep using the same reference, do not upload it again — the 60 files/hour limit runs out fast if every job resends an identical image.
+  <Accordion title="Upload once, reuse">
+    An uploaded asset can be used across jobs while the file exists. Do not re-upload identical media for every job.
   </Accordion>
-  <Accordion title="Match the reference ratio to the output ratio">
-    If the reference image is 1:1 but you request `ratio: "16:9"`, the model fills in the extra space. The most stable results come from references whose ratio already resembles the requested output.
+  <Accordion title="Match reference ratio to output ratio">
+    References with a ratio close to the requested output are the most stable.
   </Accordion>
-  <Accordion title="For face-lock, use a front-facing face">
-    Photos with a turned, covered, or poorly lit face are the most common cause of results that do not resemble the subject, or of jobs that fail at the alignment stage.
+  <Accordion title="Use front-facing photos for face-lock">
+    Side-facing or covered faces are a common cause of poor likeness.
   </Accordion>
-  <Accordion title="Do not send video with burn-in subtitles">
-    Text burned into the reference video tends to be reproduced by the model. Clean it up first, then upload.
+  <Accordion title="Avoid burn-in subtitles in reference videos">
+    Burned-in text tends to be reproduced by the model.
   </Accordion>
 </AccordionGroup>

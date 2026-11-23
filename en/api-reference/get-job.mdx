@@ -62,7 +62,7 @@ print(job["status"], job["result"])
       The id you requested.
     </ResponseField>
     <ResponseField name="status" type="string" required>
-      One of `queued`, `dispatching`, `processing`, `succeeded`, `failed`, `cancelled`.
+      One of `queued`, `dispatching`, `processing`, `succeeded`, `failed`. There is no job-cancellation endpoint; `cancelled` can only appear on legacy jobs created before the update.
     </ResponseField>
     <ResponseField name="model" type="string">
       Model id.
@@ -182,7 +182,7 @@ print(job["status"], job["result"])
 const timer = setInterval(async () => {
   const job = (await (await fetch(url, { headers })).json()).job;
 
-  if (["succeeded", "failed", "cancelled"].includes(job.status)) {
+  if (["succeeded", "failed"].includes(job.status)) {
     clearInterval(timer);
     onDone(job);
   }
@@ -205,7 +205,7 @@ for (;;) {
 interval = 5.0
 while True:
     job = api.job(job_id)
-    if job["status"] in {"succeeded", "failed", "cancelled"}:
+    if job["status"] in {"succeeded", "failed"}:
         break
     time.sleep(interval)
     interval = min(interval * 1.6, 30.0)
@@ -216,7 +216,7 @@ while true; do
   status=$(curl -s -H "Authorization: Bearer $VIDGEN_API_KEY" \
     "https://vidgen.id/api/v1/jobs/$JOB_ID" | jq -r .job.status)
   echo "$status"
-  if [ "$status" = "succeeded" ] || [ "$status" = "failed" ] || [ "$status" = "cancelled" ]; then
+  if [ "$status" = "succeeded" ] || [ "$status" = "failed" ]; then
     break
   fi
   sleep 5

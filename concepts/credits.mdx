@@ -8,7 +8,7 @@ keywords: ["harga kredit vidgen", "tagihan api", "unlimited", "402 payment requi
 
 Saat `POST /api/v1/generate` diterima, kredit langsung dipotong sebelum job masuk antrean. Kalau job berakhir `failed`, kredit dikembalikan otomatis. Kamu tidak menanggung biaya kegagalan mesin.
 
-Yang **tidak** dikembalikan: job yang kamu batalkan sendiri setelah berhasil terkirim, dan request yang ditolak sebelum job dibuat (karena itu memang tidak pernah memotong apa pun).
+Yang **tidak** dikembalikan: request yang ditolak sebelum job dibuat (karena itu memang tidak pernah memotong apa pun). Tidak ada endpoint pembatalan job; job berjalan sampai selesai atau batas 2 jam.
 
 ## Cara harga dihitung
 
@@ -40,7 +40,7 @@ Karena itu **harga bisa beda untuk request yang tampak mirip**: `resolution: "72
 
 ## Biaya referensi
 
-Menambah gambar atau video referensi tidak menambah harga pada saat ini (`referenceSurcharge` bernilai 0). Untuk model motion control, durasi video referensi justru menentukan durasi keluaran — dan durasi itulah yang ditagih.
+Sebagian besar model tidak menambah biaya untuk referensi. Pengecualian: `seedream-5.0-pro` +0,1 kredit per gambar referensi, `seedream-5.5` +0,3 kredit per gambar, dan `qwen-image-3.0`/`-pro` +0,1 kredit per gambar. Model motion seperti `vg-motion` ditagih flat per job (15 kredit), bukan per detik durasi referensi.
 
 ## Kredit tidak cukup
 

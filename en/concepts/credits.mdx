@@ -8,7 +8,7 @@ keywords: ["vidgen credit pricing", "api billing", "unlimited", "402 payment req
 
 When `POST /api/v1/generate` is accepted, credits are deducted immediately, before the job enters the queue. If the job ends `failed`, the credits are refunded automatically. You do not pay for engine failures.
 
-What is **not** refunded: jobs you cancel yourself after they were successfully dispatched, and requests rejected before a job was created (so those never deducted anything).
+What is **not** refunded: requests rejected before a job was created (so those never deducted anything). There is no job-cancellation endpoint; jobs run until completion or the 2-hour limit.
 
 ## How the price is calculated
 
@@ -40,7 +40,7 @@ That is why **prices can differ for requests that look the same**: `resolution: 
 
 ## Reference cost
 
-Adding a reference image or video does not increase the price today (`referenceSurcharge` is 0). For motion control models, the reference video's duration actually determines the output duration — and that duration is what gets billed.
+Most models add no reference cost. Exceptions: `seedream-5.0-pro` +0.1 credit per image reference, `seedream-5.5` +0.3 credit per image, and `qwen-image-3.0`/`-pro` +0.1 credit per image. Motion models such as `vg-motion` are billed flat per job (15 credits), not per second of reference duration.
 
 ## Not enough credits
 

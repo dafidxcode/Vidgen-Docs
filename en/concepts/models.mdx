@@ -1,20 +1,18 @@
 ---
 title: "Model catalog"
-description: "How to read the Vidgen model list at runtime, what each capability means, and the full parameter reference for every video and image model."
+description: "How to read Vidgen's runtime model list, what each capability means, and parameter references for every video, image, and audio model."
 keywords: ["vidgen models", "model catalog", "seedance", "kling", "gpt image", "nano banana", "qwen image", "vidgen image", "supported parameters"]
 ---
 
-Vidgen models are managed from the server and can change at any time — new models are added, old ones are retired, and credit prices are adjusted. So **do not hardcode the model list** in your product. Read it at runtime:
+Vidgen manages models server-side and they can change at any time. **Do not hardcode the model list** in your product. Read it at runtime:
 
 ```bash theme={null}
 curl https://vidgen.id/api/v1/models
 ```
 
-This endpoint is public (no API key) and returns three buckets: `video`, `image`, `audio`. Only active models are returned.
+The endpoint is public (no API key) and returns three buckets: `video`, `image`, `audio`. Only active models appear. This page is a snapshot as of **24 November 2026**; `GET /api/v1/models` remains the source of truth at runtime.
 
-This page is a complete per-model reference as of **19 November 2026**. The numbers are useful for building UI and estimating cost, but `GET /api/v1/models` remains the single source of truth while your code runs.
-
-## Shape of one entry
+## One catalog entry
 
 ```json theme={null}
 {
@@ -27,357 +25,215 @@ This page is a complete per-model reference as of **19 November 2026**. The numb
   "priceMatrix": { "1K": 0.6, "2K": 0.8, "4K": 1.1 },
   "capabilities": {
     "durations": [],
-    "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"],
+    "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
     "resolutions": ["1K", "2K", "4K"],
     "qualities": ["low", "medium", "high", "xhigh", "max"],
     "backgrounds": ["auto", "opaque", "transparent"],
-    "outputFormats": ["png", "jpeg", "webp"],
+    "outputFormats": ["png", "jpeg", "webp", "gif"],
     "maxReferenceImages": 16,
     "maxReferenceVideos": 0,
-    "maxReferenceAudios": 0
+    "maxReferenceAudios": 0,
+    "gifT2iOnly": true
   }
 }
 ```
 
 | Field | Meaning |
 | --- | --- |
-| `id` | The value you send in the `model` field of the body. |
-| `label` | Display name. It can change; do not use it as a logic key. |
-| `category` | `Video` \| `Image` \| `Audio`. |
-| `mode` | Same as `category` but lowercase; used to pick the parameter tab. |
-| `creditsDefault` | Base price in credits when no override matches. |
-| `unlimitedOnly` | `true` when the model is only available to accounts with an active Unlimited plan. Without a subscription the request is answered `403`. |
-| `priceMatrix` | Per-key overrides: `"15"`, `"720p"`, `"720p:15"`, or `"low:2K"` (quality:resolution). |
-| `capabilities.durations` | Valid values for `parameters.duration`. |
-| `capabilities.ratios` | Valid values for `parameters.ratio`. `auto` is always accepted and is not validated. |
-| `capabilities.resolutions` | Valid values for `parameters.resolution`. |
-| `capabilities.qualities` | Valid values for `parameters.quality`. Only on some image models. |
-| `capabilities.backgrounds` | Valid values for `parameters.background`. |
-| `capabilities.outputFormats` | Valid values for `parameters.output_format`. |
-| `capabilities.supportsNegativePrompt` | When `true`, `parameters.negative_prompt` is forwarded. |
-| `capabilities.supportsSeed` | When `true`, `parameters.seed` is forwarded. |
-| `capabilities.maxReferenceImages` / `Videos` / `Audios` | How many references of that kind you may send. |
-| `capabilities.minReferenceVideos` | MINIMUM number of reference videos. When present, a request without a video is answered `400` before any credit is deducted. |
-| `capabilities.feature` | `"create"` or `"motion"`. Motion models have their own duration rules. |
-| `capabilities.motion` | Reference duration range (`minDurationSec`, `maxDurationSec`) and whether the output duration comes from the reference video. |
-| `capabilities.modes` / `versions` | Audio only: songwriting mode and engine version. |
+| `id` | Value to send as `model`. |
+| `label` | Display name; never use it as a logic key. |
+| `category` / `mode` | `Video`/`Image`/`Audio` and lowercase mode. |
+| `creditsDefault` | Base price when no override matches. |
+| `unlimitedOnly` | Requires an active Unlimited plan; otherwise `403`. |
+| `priceMatrix` | Price overrides keyed by `"15"`, `"720p"`, `"720p:15"`, or `"low:2K"`. |
+| `capabilities.durations` | Valid `parameters.duration` values. |
+| `capabilities.ratios` | Valid `parameters.ratio` values. `auto` follows the input ratio only on models that list it. |
+| `capabilities.resolutions` | Valid `parameters.resolution` values. |
+| `capabilities.maxReferenceImages` / `Videos` / `Audios` | Reference limits per type. `0` means rejected. |
+| `capabilities.minReferenceVideos` | Minimum reference videos (motion models). |
+| `capabilities.maxReferenceVideoTotalSeconds` | Maximum TOTAL duration of all reference videos. |
+| `capabilities.minReferenceImagesWithVideo` / `maxReferenceImagesWithVideo` | Image limits when a reference video is present. |
+| `capabilities.transparentMinImages` / `transparentMaxImages` | Reference requirements for `background: transparent`. |
+| `capabilities.gifT2iOnly` | GIF output is text-to-image only. |
+| `capabilities.qualities` / `backgrounds` / `outputFormats` | Image parameter options. |
+| `capabilities.feature` / `motion` | Motion models: `minDurationSec`, `maxDurationSec`, `durationFromReference`. |
+| `capabilities.modes` / `versions` | Audio writing modes and engine versions. |
 
-A missing key means the server ignores that parameter — no error, no effect.
+Missing keys mean the server ignores that parameter — no error.
 
-## Parameters the API understands
+## Prompt limits
 
-Only the following keys are read from the `parameters` object:
+- Prompt text is capped at **5,000 characters** for every model.
+- Motion-control models are capped at **2,500 characters**.
+- Prompt is required except for motion control (the server supplies a neutral instruction).
+
+## Supported parameters
 
 | Key | Applies to | Notes |
 | --- | --- | --- |
-| `duration` | Video | You may write `"5"` or `"5s"`; the trailing `s` is stripped. |
+| `duration` | Video | `"5"` or `"5s"`. |
 | `resolution` | Video, Image | Validated against `capabilities.resolutions`. |
-| `ratio` | Video, Image | The alias `aspect_ratio` is also accepted. |
-| `quality` | Image | Only if the model has `qualities`. Forwarded to the generator; it does not change the price on the current catalog, where every model is priced by resolution. |
-| `background` | Image | Only if the model has `backgrounds`. |
-| `output_format` (or `format`) | Image, Audio | Only if the model has `outputFormats`. |
-| `negative_prompt` | Some models | Only if `supportsNegativePrompt`. |
-| `seed` | Some models | Only if `supportsSeed`. |
-| `orientation` | Motion control only | `image` or `video`. |
-
-Other keys you send (for example `style`, `title`, `camera`) are **not** processed and are not stored as an error. Validation happens before the job is created, so a typo in `parameters` fails silently and the default is used.
-
-<Note>
-  If you omit `duration` or `resolution`, the server uses the first entry of the model's capability list, and the price is computed from that value. Send them explicitly when you need a specific combination.
-</Note>
+| `ratio` | Video, Image | `aspect_ratio` alias accepted. |
+| `quality` | Image | Only when the model lists `qualities`; does not change price today. |
+| `background` | Image | Only when the model lists `backgrounds`. |
+| `output_format` / `format` | Image | Only when the model lists `outputFormats`. |
+| `negative_prompt` | Some models | Only when `supportsNegativePrompt`. |
+| `seed` | Some models | Only when `supportsSeed`. |
+| `orientation` | Motion control | `image` or `video`. |
 
 ## Video models
 
-Fifteen active video models. The reference column is written `images / videos / audios`.
+Eighteen active video models. References: **images / videos / audio**.
 
-| `id` | Label | Durations (s) | Resolutions | Ratios | References |
+| `id` | Label | Durations | Resolutions | Ratios | References |
 | --- | --- | --- | --- | --- | --- |
-| `seedance-2.5-promo` | Seedance 2.5 Human Face | `5` `10` `15` `30` | `480p` `720p` | `16:9` `9:16` `4:3` `3:4` `1:1` `21:9` | 30 / 1 / 1 |
-| `seedance-2.5-nf` | Seedance 2.5 No Face | `30` only | `720p` | `16:9` `9:16` | 10 / 3 / 0 |
-| `seedance-2.5-flash` | Seedance 2.5 Flash | `30` only | `480p` `720p` `1080p` | `16:9` `9:16` `1:1` `4:3` `3:4` `21:9` | 9 / 0 / 0 |
-| `vg-seedance-2.0` | Seedance 2.0 | `15` only | `720p` | `16:9` `9:16` | 10 / 0 / 0 |
-| `wan-3.0` | Wan 3.0 (Uncensored) | `5` `10` `15` `30` | `480p` `720p` | `16:9` `9:16` `1:1` `4:3` `3:4` | 9 / 3 / 3 |
+| `gemini-omni-1.2-unlimited` | Gemini Omni 1.2 Flash | `15` | `720p` `1080p` | `16:9` `9:16` | 3 / 1 / 0 |
+| `seedance-2.5-v3` | Seedance 2.5 VG-3 | `5` `10` `15` `30` | `480p` `720p` `1080p` | 7 options | 30 / 3 / 3 |
+| `seedance-2.5-flash-v3` | Seedance 2.5 Flash VG-3 | `5` `10` `15` `30` | `480p` `720p` | 7 options | 10 / 3 / 3 |
+| `seedance-2.0-standard-v3` | Seedance 2.0 Standard VG-3 | `5` `10` `15` | `480p` `720p` `1080p` `4k` | 7 options | 9 / 3 / 3 |
+| `seedance-2.0-fast-v3` | Seedance 2.0 Fast VG-3 | `5` `10` `15` | `480p` `720p` | 7 options | 9 / 3 / 3 |
+| `seedance-2.0-mini-v3` | Seedance 2.0 Mini VG-3 | `5` `10` `15` | `480p` `720p` | 7 options | 9 / 3 / 3 |
+| `wan-3.0-v3` | Wan 3.0 VG-3 | `5` `10` `15` `30` | `480p` `720p` `1080p` | `16:9` `9:16` `1:1` `auto` | 10 / 3 / 3 |
+| `wan-3.0-prime-v3` | Wan 3.0 Prime VG-3 | `5` `10` `15` `30` | `480p` `720p` `1080p` | `16:9` `9:16` `1:1` | 6 / 1 / 0 |
 | `kling-4.0` | Kling 4.0 | `5` `10` `15` `30` | `720p` `1080p` | `16:9` `9:16` `1:1` `21:9` | 10 / 5 / 0 |
-| `muse-video` | Muse Video | `10` `20` `30` `40` `50` `60` | `720p` only | `16:9` `9:16` `1:1` `4:3` `3:4` | 4 / 0 / 0 |
-| `minimax-h3` | MiniMax H3 | `5` `10` `15` | `2K` only | `1:1` `3:4` `4:3` `9:16` `16:9` `21:9` | 9 / 3 / 3 |
-| `gemini-omni-flash-1-1` | Gemini Omni 1.1 Flash | `10` only | `720p` `1080p` | `16:9` `9:16` | 7 / 0 / 0 |
-| `grok-imagine-1.5-fast` | Grok Imagine 1.5 Fast | `6` `10` `15` `20` `30` | `480p` `720p` | `16:9` `9:16` `1:1` `3:2` `2:3` | 7 / 0 / 0 |
-| `kling-mc-3-0` | Kling Motion Control 3.0 Standard | `3`–`30`, from the reference video | `720p` | `16:9` `9:16` | 1 / 1 / 0 |
-| `kling-mc-3-0-pro` | Kling Motion Control 3.0 Pro | `3`–`30`, from the reference video | `720p` | `16:9` `9:16` | 1 / 1 / 0 |
-| `vg-motion` | Vidgen Motion | `15` only | `720p` only | `16:9` `9:16` | 10 / 5 / 0 |
-| `vg-uncensored` | Vidgen Spicy (Uncensored) | `15` `30` | `720p` only | `16:9` `9:16` | 10 / 5 / 0 |
-| `gemini-omni-1.2-unlimited` | Gemini Omni 1.2 Flash (Unlimited) | `15` only | `720p` `1080p` | `16:9` `9:16` `1:1` | 3 / 1 / 0 |
+| `minimax-h3` | MiniMax H3 | `5` `10` `15` | `2K` | 6 options | 9 / 3 / 3 |
+| `minimax-h3-spicy-v5` | Minimax H3 Spicy VG-5 | `15` | `720p` `1080p` | `16:9` `9:16` `1:1` | 9 / 0 / 0 |
+| `muse-video` | Muse Video | `10` `20` `30` `40` `50` `60` | `720p` | 5 options | 4 / 0 / 0 |
+| `muse-video-v5` | Muse Video VG-5 | `10` | `720p` | `16:9` `9:16` | 4 / 0 / 0 |
+| `gemini-omni-flash-1-1` | Gemini Omni 1.1 Flash | `10` | `720p` `1080p` | `16:9` `9:16` | 7 / 0 / 0 |
+| `vg-motion` | Vidgen Motion | `15` | `720p` | `16:9` `9:16` | 10 / 5 / 0 |
+| `vg-uncensored` | Vidgen Spicy | `15` `30` | `720p` | `16:9` `9:16` | 10 / 5 / 0 |
+| `grok-imagine-spicy-v3` | Grok Imagine Spicy | `10` | `720p` | 5 options | 1 / 0 / 0 |
+| `grok-imagine-1.5-fast` | Grok Imagine 1.5 Fast | `15` `30` | `480p` `720p` | 5 options | 7 / 0 / 0 |
 
-### Video pricing (credits)
+For `vg-motion` and `vg-uncensored`, **the total duration of all reference videos is capped at 15 seconds**. `vg-motion` requires at least one reference video. `gemini-omni-1.2-unlimited` accepts 1–3 images **or** exactly 1 video + 1 image.
 
-Prices are looked up per resolution:duration combination. The numbers below are the actual `priceMatrix` contents.
+### Video prices (credits)
 
-| `id` | 480p | 720p | 1080p | 2K |
+Prices resolve per resolution:duration.
+
+| `id` | 480p | 720p | 1080p | 4K / 2K |
 | --- | --- | --- | --- | --- |
-| `seedance-2.5-promo` | 5s = 8 · 10s = 16 · 15s = 24 · 30s = 48 | 5s = 18 · 10s = 36 · 15s = 55 · 30s = 110 | — | — |
-| `seedance-2.5-nf` | — | 30s = 12 | — | — |
-| `seedance-2.5-flash` | 30s = 5 | 30s = 7.5 | 30s = 10 | — |
-| `vg-seedance-2.0` | — | 15s = 8 | — | — |
-| `wan-3.0` | 5s = 6 · 10s = 10 · 15s = 15 · 30s = 22.5 | 5s = 10 · 10s = 15 · 15s = 23 · 30s = 37.5 | — | — |
-| `kling-4.0` | — | 5s = 20 · 10s = 40.25 · 15s = 60.25 · 30s = 120.75 | 5s = 30.25 · 10s = 60.25 · 15s = 90.5 · 30s = 181 | — |
-| `muse-video` | — | 10s = 5.5 · 20s = 8.25 · 30s = 8.25 · 40s = 11 · 50s = 14 · 60s = 16.75 | — | — |
-| `minimax-h3` | — | — | — | 5s = 8.5 · 10s = 17.25 · 15s = 25.75 |
+| `gemini-omni-1.2-unlimited` | — | 15s = 0 | 15s = 0 | — |
+| `seedance-2.5-v3` | 5/10/15/30 = 7.5/15/22.5/45 | 15/30/45/90 | 35/70/105/210 | — |
+| `seedance-2.5-flash-v3` | 5/10/15/30 = 10/20/30/60 | same | — | — |
+| `seedance-2.0-standard-v3` | 5/10/15 = 5/10/15 | 10/20/30 | 18.75/37.5/56.25 | 4K: 40/80/120 |
+| `seedance-2.0-fast-v3` | 6.25/12.5/18.75 | same | — | — |
+| `seedance-2.0-mini-v3` | 2.5/5/7.5 | 3.75/7.5/11.25 | — | — |
+| `wan-3.0-v3` | 6.25/12.5/18.5/35 | same | 12.5/25/37.5/75 | — |
+| `wan-3.0-prime-v3` | 5/10/15/30 | 10/20/30/60 | 18.75/37.5/56.25/112.5 | — |
+| `kling-4.0` | — | 20/40.25/60.25/120.75 | 30.25/60.25/90.5/181 | — |
+| `minimax-h3` | — | — | — | 2K: 8.5/17.25/25.75 |
+| `minimax-h3-spicy-v5` | — | 15s = 8.25 | 15s = 9.75 | — |
+| `muse-video` | — | 10/20/30/40/50/60 = 5.5/8.25/8.25/11/14/16.75 | — | — |
+| `muse-video-v5` | — | 10s = 1 | — | — |
 | `gemini-omni-flash-1-1` | — | 10s = 10 | 10s = 15 | — |
-| `grok-imagine-1.5-fast` | 6s = 3 · 10s = 5 · 15s = 7.5 · 20s = 10 · 30s = 15 | 6s = 3 · 10s = 5 · 15s = 7.5 · 20s = 10 · 30s = 15 | — | — |
-| `kling-mc-3-0` | — | 3 credits per second (3s = 3 … 30s = 30) | — | — |
-| `kling-mc-3-0-pro` | — | 2 credits per second (3s = 6 … 30s = 60) | — | — |
 | `vg-motion` | — | 15s = 15 | — | — |
 | `vg-uncensored` | — | 15s = 22 · 30s = 30 | — | — |
-| `gemini-omni-1.2-unlimited` | — | 0 | 0 | — |
+| `grok-imagine-spicy-v3` | — | 10s = 10 | — | — |
+| `grok-imagine-1.5-fast` | 15s = 7.5 · 30s = 15 | same | — | — |
 
-<Tip>
-  `muse-video` is tiered, not per-second: 20 seconds = 8.25 credits, not 2 × 5.5. Compute from `priceMatrix`; never multiply duration by a base rate.
-</Tip>
+`muse-video` is tier-priced, not per-second. Always read `priceMatrix`.
 
-### Input modes served by video models
+### Input modes
 
-Vidgen derives the mode from the references you send — you do not write `mode` in the body. The order is:
-
-| References sent | Mode that runs |
+| References | Mode |
 | --- | --- |
 | None | Text-to-video |
-| Images only | Image-to-video (one image = animate it; several images = a sequence) |
-| Video + image | Reference-to-video: the video is the motion source, the image is the character identity |
-| Video only | Rejected on the Gemini Omni family; other models treat it as a reference video |
-
-`gemini-omni-1.2-unlimited` has tighter limits than the general table: it accepts one to three images (I2I), or one video **together with** one image (R2V). A video without a paired image is rejected.
+| Images only | Image-to-video |
+| Video + image | Reference-to-video |
+| Video only | Rejected on Gemini Omni/Kling 4.0; other models may treat it as a reference video |
 
 ## Unlimited models
 
-The Unlimited plan unlocks two quota models: **Gemini Omni 1.2 Flash** (`gemini-omni-1.2-unlimited`) for video and **Vidgen Image (Unlimited)** (`vidgen-image-unlimited`) for images. Both are `unlimitedOnly: true` with `creditsDefault: 0`.
+Two Unlimited-quota models:
 
-```json theme={null}
-{
-  "id": "gemini-omni-1.2-unlimited",
-  "label": "Gemini Omni 1.2 Flash (Unlimited)",
-  "creditsDefault": 0,
-  "unlimitedOnly": true,
-  "priceMatrix": {},
-  "capabilities": {
-    "durations": ["15"],
-    "resolutions": ["720p", "1080p"],
-    "ratios": ["16:9", "9:16", "1:1"],
-    "maxReferenceImages": 3,
-    "maxReferenceVideos": 1,
-    "maxReferenceAudios": 0,
-    "feature": "create"
-  }
-}
-```
+- `gemini-omni-1.2-unlimited` — label **Gemini Omni 1.2 Flash**; 15 seconds, `720p`/`1080p`, `16:9`/`9:16`, 1–3 images or 1 video + 1 image, 0 credits for active subscribers. Watermark removed automatically.
+- `vidgen-image-unlimited` — label **Vidgen Image Spicy**; 1K, `1:1`/`4:3`/`3:4`, at most 1 image, 0 credits.
 
-```json theme={null}
-{
-  "id": "vidgen-image-unlimited",
-  "label": "Vidgen Image (Unlimited)",
-  "creditsDefault": 0,
-  "unlimitedOnly": true,
-  "priceMatrix": {},
-  "capabilities": {
-    "durations": [],
-    "resolutions": ["1K"],
-    "ratios": ["1:1", "4:3", "3:4"],
-    "maxReferenceImages": 1,
-    "maxReferenceVideos": 0,
-    "maxReferenceAudios": 0,
-    "outputFormats": ["png"]
-  }
-}
-```
-
-The rules:
-
-- An account **without** an active Unlimited plan that calls these ids is answered `403`, not `402`. No credits are deducted.
-- An account **with** an active plan pays 0 credits, from the dashboard or from an API key.
-- Both remain subject to the 2 concurrent jobs limit. The 50 successful videos per day limit only counts models in the `Video` category, so it does not apply to Vidgen Image. See [Concurrency & usage limits](/en/concepts/concurrency-limits).
-- `gemini-omni-1.2-unlimited` uses a 1-20 queue in Vidgen: a user may queue up to 20 jobs, but the server forwards them one at a time to the generator.
-- `vidgen-image-unlimited` supports text-to-image and image-to-image with **at most one** image reference. Only three orientations are available: `1:1` (1024×1024), `4:3` (1024×768), and `3:4` (768×1024). Other ratios are rejected before any credit is touched.
-
-### Watermark is removed automatically
-
-Results from `gemini-omni-1.2-unlimited` **never ship with a watermark**. Before the job turns `succeeded`, Vidgen removes the Gemini sparkle watermark from the video file:
-
-- No extra credit charge; `creditsCharged` stays `0` for the Unlimited quota.
-- No special body parameter. `watermark` is still ignored, like any field outside the schema.
-- Cleanup adds roughly 1–3 minutes to completion. The system retries once if cleaning fails transiently, so the total can be longer. The 2-hour job ceiling still applies.
-- If cleaning still fails after the retry (rare), the original video is published and the job still ends `succeeded`.
-- The result URL you receive points to the clean file; there is no separate watermarked URL.
-
-```json 403 theme={null}
-{
-  "error": "Model \"Gemini Omni 1.2 Flash (Unlimited)\" hanya tersedia untuk paket Unlimited aktif.",
-  "code": "unlimited_required",
-  "model": "gemini-omni-1.2-unlimited"
-}
-```
-
-<Warning>
-  Do not filter Unlimited models from `creditsDefault === 0`. Use `unlimitedOnly`. Other promotional models can be zero-priced temporarily without requiring a subscription.
-</Warning>
+Without an active plan both return `403` with `code: "unlimited_required"`. Do not filter Unlimited models by `creditsDefault === 0`; use `unlimitedOnly`.
 
 ## Image models
 
-Sixteen active image models. All accept image references (image-to-image); none accept video or audio.
+Sixteen active image models. All accept images only.
 
-| `id` | Resolutions | Qualities | Backgrounds | Formats | Max images | Ratios |
-| --- | --- | --- | --- | --- | --- | --- |
-| `gpt-image-2.6-sunburst` | `1K` `2K` `4K` | `low` `medium` `high` `xhigh` `max` | `auto` `opaque` `transparent` | `png` `jpeg` `webp` | 16 | 10 options, no `auto` |
-| `gpt-image-2.6-flare` | `1K` `2K` `4K` | `low` `medium` `high` `xhigh` `max` | `auto` `opaque` `transparent` | `png` `jpeg` `webp` | 16 | 10 options, no `auto` |
-| `gpt-image-2.5-sunburst-lite` | `1K` `2K` `4K` | `low` `medium` `high` `xhigh` `max` | `auto` `opaque` `transparent` | — | 16 | 10 options + `auto` |
-| `gpt-image-2.5-flare-lite` | `1K` `2K` `4K` | `low` `medium` `high` `xhigh` `max` | `auto` `opaque` `transparent` | — | 16 | 10 options + `auto` |
-| `nano-banana-2.1` | `1K` `2K` `4K` | — | — | — | 14 | 10 options |
-| `nano-banana-2` | `512px` `1K` `2K` `4K` | — | — | — | 14 | 14 options |
-| `nano-banana-2-lite` | `1K` only | — | — | — | 14 | 10 options |
-| `nano-banana-pro` | `1K` `2K` `4K` | — | — | — | 8 | 10 options |
-| `seedream-5.0-flash` | `1K` `1.5K` `2K` | — | `opaque` `transparent` | — | 10 | 8 options |
-| `seedream-5.0-pro` | `1K` `1.5K` `2K` | — | `opaque` `transparent` | — | 10 | 8 options |
-| `seedream-5.5` | `1K` `1.5K` `2K` | — | `opaque` `transparent` | — | 10 | 8 options |
-| `wan2.7-image-spicy` | `1K` `2K` | — | — | — | 9 | 14 options |
-| `wan2.7-image-pro-spicy` | `1K` `2K` `4K` | — | — | — | 9 | 14 options |
-| `qwen-image-3.0` | `1K` `2K` | — | — | — | 3 | 20 options + `auto` |
-| `qwen-image-3.0-pro` | `1K` `2K` | — | — | — | 3 | 20 options + `auto` |
-| `vidgen-image-unlimited` | `1K` only | — | — | `png` | 1 | `1:1` `4:3` `3:4` |
+| `id` | Resolutions | Max refs | Notes |
+| --- | --- | --- | --- |
+| `gpt-image-2.6-sunburst` / `-flare` | `1K` `2K` `4K` | 16 | quality/background free; `png` `jpeg` `webp` `gif`; GIF T2I only |
+| `gpt-image-2.5-sunburst` | `1K` `2K` `4K` | 16 | no `output_format` |
+| `gpt-image-2.5-flare` | `1K` `2K` `4K` | 16 | no `output_format` |
+| `nano-banana-2.1` | `1K` `2K` `4K` | 14 | 10 ratios |
+| `nano-banana-2-lite` | `1K` | 14 | 10 ratios |
+| `nano-banana-2` | `512px` `1K` `2K` `4K` | 14 | 14 ratios |
+| `nano-banana-pro` | `1K` `2K` `4K` | 8 | 10 ratios |
+| `seedream-5.0-flash` | `1K` `1.5K` `2K` | 10 | `transparent` requires exactly 1 image |
+| `seedream-5.0-pro` | `1K` `1.5K` `2K` | 10 | `transparent` requires exactly 1 image; +0.1 credit/image ref |
+| `seedream-5.5` | `1K` `1.5K` `2K` | 10 | `transparent` requires an image ref; +0.3 credit/image ref |
+| `wan2.7-image-spicy` | `1K` `2K` | 9 | 14 ratios |
+| `wan2.7-image-pro-spicy` | `1K` `2K` `4K` | 9 | 4K T2I only |
+| `qwen-image-3.0` | `1K` `2K` | 3 | 20 ratios + `auto`; +0.1 credit/image ref |
+| `qwen-image-3.0-pro` | `1K` `2K` | 3 | 20 ratios + `auto`; +0.1 credit/image ref |
+| `vidgen-image-unlimited` | `1K` | 1 | `png`, `1:1` `4:3` `3:4`, 0 credits |
 
-Full ratio lists:
+### Image prices (credits)
 
-- **10 options** (GPT Image 2.6, Nano Banana 2.1 / 2 Lite / Pro): `1:1` `2:3` `3:2` `3:4` `4:3` `4:5` `5:4` `9:16` `16:9` `21:9`
-- **10 options + `auto`** (GPT Image 2.5 Lite): the list above plus `auto`
-- **14 options** (Wan 2.7 Spicy, Nano Banana 2): the 10 above plus `1:4` `4:1` `1:8` `8:1`
-- **8 options** (Seedream): `1:1` `4:3` `3:4` `16:9` `9:16` `2:3` `3:2` `21:9`
-- **20 options + `auto`** (Qwen Image 3.0): the 10 above plus `1:2` `2:1` `1:3` `3:1` `1:4` `4:1` `1:8` `8:1` `9:21` and `auto`
-- **3 options** (Vidgen Image Unlimited): `1:1` `4:3` `3:4`
+| `id` | 1K | 1.5K | 2K | 4K |
+| --- | --- | --- | --- | --- |
+| `gpt-image-2.6-sunburst` / `-flare` | 0.6 | — | 0.8 | 1.1 |
+| `gpt-image-2.5-sunburst` | 0.8 | — | 1.7 | 3.3 |
+| `gpt-image-2.5-flare` | 0.6 | — | 1.1 | 2.2 |
+| `nano-banana-2.1` | 0.6 | — | 1.1 | 1.4 |
+| `nano-banana-2-lite` | 0.6 | — | — | — |
+| `nano-banana-2` | 1.1 (512px/1K) | — | 1.7 | 2.2 |
+| `nano-banana-pro` | 1.7 | — | 2.5 | 3.3 |
+| `seedream-5.0-flash` | 0.5 | 0.5 | 0.5 | — |
+| `seedream-5.0-pro` | 1.0 | 1.0 | 1.9 | — |
+| `seedream-5.5` | 0.6 | 0.6 | 0.7 | — |
+| `wan2.7-image-spicy` | 0.8 | — | 0.8 | — |
+| `wan2.7-image-pro-spicy` | 2.1 | — | 2.1 | 2.1 |
+| `qwen-image-3.0` | 0.8 | — | 0.8 | — |
+| `qwen-image-3.0-pro` | 1.1 | — | 2.1 | — |
+| `vidgen-image-unlimited` | 0 | — | — | — |
 
-`auto` is always accepted by the server on any model, but only models that list it in `capabilities.ratios` actually follow the input image ratio. On other models, `auto` means you hand the ratio choice to the generator.
+Reference surcharges (added to the base price):
 
-### Image pricing (credits)
-
-Every active image model is priced by resolution. `quality` is still forwarded to the generator, but it does not change the charge on the current catalog.
-
-| `id` | 512px | 1K | 1.5K | 2K | 4K |
-| --- | --- | --- | --- | --- | --- |
-| `gpt-image-2.6-sunburst` / `-flare` | — | 0.6 | — | 0.8 | 1.1 |
-| `gpt-image-2.5-sunburst-lite` | — | 0.8 | — | 1.7 | 3.3 |
-| `gpt-image-2.5-flare-lite` | — | 0.6 | — | 1.1 | 2.2 |
-| `nano-banana-2.1` | — | 0.6 | — | 1.1 | 1.4 |
-| `nano-banana-2` | 1.1 | 1.1 | — | 1.7 | 2.2 |
-| `nano-banana-2-lite` | — | 0.6 | — | — | — |
-| `nano-banana-pro` | — | 1.7 | — | 2.5 | 3.3 |
-| `seedream-5.0-flash` | — | 0.5 | 0.5 | 0.5 | — |
-| `seedream-5.0-pro` | — | 1 | 1 | 1.9 | — |
-| `seedream-5.5` | — | 0.6 | 0.6 | 0.7 | — |
-| `wan2.7-image-spicy` | — | 0.8 | — | 0.8 | — |
-| `wan2.7-image-pro-spicy` | — | 2.1 | — | 2.1 | 2.1 |
-| `qwen-image-3.0` | — | 0.8 | — | 0.8 | — |
-| `qwen-image-3.0-pro` | — | 1.1 | — | 2.1 | — |
-| `vidgen-image-unlimited` | — | 0 | — | — | — |
-
-<Warning>
-  Do not present `creditsDefault` as "starting from" without naming the resolution. Several models vary by resolution tier, and `vidgen-image-unlimited` is 0 only because it draws from the Unlimited quota — it is not free for every account.
-</Warning>
-
-### Complete image request example
-
-```bash theme={null}
-curl -X POST https://vidgen.id/api/v1/generate \
-  -H "Authorization: Bearer vg_KEY_KAMU" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "gpt-image-2.6-sunburst",
-    "prompt": "leather sneaker product photo on a marble table, window light from the left",
-    "parameters": {
-      "resolution": "2K",
-      "ratio": "4:5",
-      "quality": "high",
-      "background": "opaque",
-      "output_format": "webp"
-    },
-    "references": [
-      { "url": "https://cdn.yourshop.com/shoe-1.png", "type": "image" },
-      { "url": "https://cdn.yourshop.com/shoe-2.png", "type": "image" }
-    ],
-    "idempotencyKey": "sku-8841-front-webp"
-  }'
-```
-
-That request is billed at the `2K` rate = **0.8 credits**. `quality: high` is still forwarded to the generator but adds no cost. References add no cost today.
-
-### Vidgen Image (Unlimited) image-to-image example
-
-```bash theme={null}
-curl -X POST https://vidgen.id/api/v1/generate \
-  -H "Authorization: Bearer vg_KEY_KAMU" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "model": "vidgen-image-unlimited",
-    "prompt": "restyle as an editorial studio photo on a plain background",
-    "parameters": { "ratio": "3:4" },
-    "references": [
-      { "url": "https://cdn.yourshop.com/model-1.png", "type": "image" }
-    ]
-  }'
-```
-
-This model is free for active Unlimited plans, accepts at most one image reference, and only serves `1:1`, `4:3`, or `3:4`.
-
-## Price lookup order
-
-The server follows this order exactly. Mirror it on your side if you want to show an estimate before sending:
-
-```text theme={null}
-quality:resolution  →  resolution:duration  →  duration  →  resolution  →  creditsDefault
-```
-
-Duration keys are tried in several spellings (`"15"`, `"15s"`) and combined keys in both orders (`"720p:15"` and `"15:720p"`), so you do not need to normalise them yourself. No active model currently uses `quality:resolution`, so image charges always fall through to `resolution`. The reference surcharge is currently **0** for every kind and count of reference.
-
-## Id matching
-
-`model` is matched against the id column in the catalog, and spellings with dots and hyphens are treated as equivalent:
-
-```text theme={null}
-kling-mc-3-0  ==  kling.mc.3.0
-```
-
-Some ids have internal aliases. The recommendation stays the same: use the `id` exactly as it appears in the `GET /api/v1/models` response.
-
-Models that are currently disabled **stay in** the database so that old history keeps its labels, but they do not appear in the catalog and cannot be run. A request for an inactive model is answered `409`.
-
-<Note>
-  Two models can have similar display names but different ids, prices, and capabilities — for example `gemini-omni-flash-1-1` (paid, 7 image references) and `gemini-omni-1.2-unlimited` (Unlimited quota, 3 images, 1 reference video). Always choose by `id`, never by `label`.
-</Note>
-
-## Motion control models
-
-Models with `capabilities.feature: "motion"` have their own rules:
-
-- `prompt` may be empty — the motion comes from the reference video.
-- `parameters.duration` is **ignored**. The server measures the reference video, rounds up, and uses that as the output duration.
-- `parameters.orientation` chooses whether the output ratio follows the character image (`image`) or the motion video (`video`).
-- Reference duration limits are looser than for regular models: 3–30 seconds, and the video is not auto-trimmed. See [Reference media](/en/concepts/reference-media).
-
-Three models are active in this group: `kling-mc-3-0` and `kling-mc-3-0-pro` (duration from the reference video), plus `vg-motion` (duration selected, 15 seconds, requires one reference video). `capabilities.feature` and `capabilities.motion` are published in the catalog, so you can filter programmatically:
-
-```js theme={null}
-const motionModels = models.video.filter((m) => m.capabilities.feature === "motion");
-
-for (const m of motionModels) {
-  const range = m.capabilities.motion; // { minDurationSec: 3, maxDurationSec: 30 }
-  console.log(m.id, range?.minDurationSec, range?.maxDurationSec);
-}
-```
-
-Some motion models add `durationFromReference` to that object. When the key is absent, treat the duration as coming from the reference video — that is the default behaviour of the motion group. `vg-motion` explicitly sends `durationFromReference: false` because its duration is fixed at 15 seconds.
+- `seedream-5.0-pro`: **0.1 credit per image reference** (max 10).
+- `seedream-5.5`: **0.3 credit per image reference** (max 10).
+- `qwen-image-3.0` / `-pro`: **0.1 credit per image reference** (max 3).
+- Other models: references add no cost.
 
 ## Audio
 
-The catalog includes an `audio` bucket with two models:
-
-| `id` | Label | Credits | `modes` | `versions` | Audio references |
+| `id` | Label | Credits | `modes` | `versions` | Audio refs |
 | --- | --- | --- | --- | --- | --- |
-| `suno-v6` | Suno V6 | 2 | `custom`, `simple` | `V6`, `V6 Wild` | 1 |
-| `suno-cover-v6` | Suno Cover V6 | 4 | `cover` | `V6`, `V6 Wild` | 1 |
+| `suno-v6` | Suno Music | 3 | `custom`, `simple` | `V6`, `V6 Wild` | 1 |
+| `suno-cover-v6` | Suno Cover | 4 | `cover` | `V6`, `V6 Wild` | 1 |
 
-Audio generation through an API key **is not open yet**. Sending `mode: "audio"` today creates a job that fails partway through with a credit refund. Audio generation is still dashboard-only, so present this bucket as "dashboard only" if you build UI from the catalog.
+Audio generation via API key is not open yet; use the dashboard.
+
+## Motion-control models
+
+Only **`vg-motion`** currently:
+
+- `feature: "motion"`, fixed 15-second duration, at least 1 reference video.
+- Up to 10 images + 5 videos; total video duration capped at 15 seconds.
+- Prompt may be empty; the server supplies a neutral instruction.
+- `durationFromReference: false` — output duration comes from the catalog.
+
+Filter the catalog with `capabilities.feature === "motion"`.
+
+## Price lookup order
+
+```text theme={null}
+quality:resolution → resolution:duration → duration → resolution → creditsDefault
+```
+
+Duration keys are tried as `"15"` and `"15s"`; combinations are tried in both orders. Reference surcharges are applied separately from `priceMatrix`.
+
+## Model id matching
+
+`model` matches the catalog id; dots and hyphens are treated the same. Disabled models remain in the database for history but do not appear in the catalog and return `409` when called.
+
+<Note>
+Two models may have similar labels but different ids/prices — for example `gemini-omni-flash-1-1` (paid) and `gemini-omni-1.2-unlimited` (Unlimited quota). Choose by `id`, not `label`.
+</Note>

@@ -1,5 +1,5 @@
 ---
-title: "Buat job generate"
+title: "Buat job"
 description: "Kirim prompt dan referensi untuk membuat video atau gambar. Mengembalikan id job untuk di-polling."
 keywords: ["POST /api/v1/generate", "text to video", "image to video", "202 accepted"]
 api: 'POST /api/v1/generate'
@@ -24,7 +24,7 @@ Membuat satu job generate. Kredit dipotong pada endpoint ini, dan request dijawa
 </ParamField>
 
 <ParamField body="prompt" type="string">
-  Deskripsi yang ingin dibuat. **Wajib** kecuali untuk model motion control, yang boleh kosong karena server mengisi instruksi netral. Maksimal 2.500 karakter untuk model motion.
+  Deskripsi yang ingin dibuat. **Wajib** kecuali untuk model motion control, yang boleh kosong karena server mengisi instruksi netral. Maksimal **5.000 karakter** untuk model umum dan **2.500 karakter** untuk model motion.
 
   Prompt melewati penyaringan konten lebih dulu; kata sensitif, tokoh publik, atau indikasi pelanggaran dihapus sebelum diteruskan. Sebagian model yang secara terbuka dijual tanpa penyaringan dikenali dari id-nya (`spicy`, `nsfw`) dan tidak disaring.
 </ParamField>
@@ -40,10 +40,10 @@ Membuat satu job generate. Kredit dipotong pada endpoint ini, dan request dijawa
       Resolusi, misal `"720p"`, `"1080p"`, `"1K"`, `"2K"`, `"4K"`. Divalidasi terhadap `capabilities.resolutions`. Bila dilewat, server memakai entri pertama daftar itu.
     </ParamField>
     <ParamField body="ratio" type="string">
-      Rasio aspek: `"16:9"`, `"9:16"`, `"1:1"`, `"4:3"`, `"3:4"`, atau `"auto"`. `aspect_ratio` diterima sebagai alias.
+      Rasio aspek. Divalidasi terhadap `capabilities.ratios` model — tidak semua model punya `1:1` atau `auto`. `aspect_ratio` diterima sebagai alias.
     </ParamField>
     <ParamField body="quality" type="string">
-      Untuk model gambar yang punya `capabilities.qualities` (`low`, `medium`, `high`, `xhigh`, `max`). Ikut menentukan harga lewat kunci `quality:resolution`. Diabaikan bila model tidak mendukung.
+      Untuk model gambar yang punya `capabilities.qualities` (`low`, `medium`, `high`, `xhigh`, `max`). Saat ini tidak mengubah harga — harga gambar mengikuti resolusi. Diabaikan bila model tidak mendukung.
     </ParamField>
     <ParamField body="background" type="string">
       Untuk model gambar yang punya `capabilities.backgrounds` (`auto`, `transparent`, `opaque`).
@@ -149,7 +149,7 @@ print(res.status_code, res.json())
       Id untuk polling di `GET /api/v1/jobs/{id}`.
     </ResponseField>
     <ResponseField name="status" type="string" required>
-      `"queued"` untuk job baru. Nilai lain: `dispatching`, `processing`, `succeeded`, `failed`, `cancelled`.
+      `"queued"` untuk job baru. Nilai lain: `dispatching`, `processing`, `succeeded`, `failed`.
     </ResponseField>
     <ResponseField name="model" type="string">
       Id model yang dipakai.
@@ -227,7 +227,7 @@ print(res.status_code, res.json())
 
 ```json 403 — model khusus langganan theme={null}
 {
-  "error": "Model \"Gemini Omni 1.2 Flash (Unlimited)\" hanya tersedia untuk paket Unlimited aktif.",
+  "error": "Model \"Gemini Omni 1.2 Flash\" hanya tersedia untuk paket Unlimited aktif.",
   "code": "unlimited_required",
   "model": "gemini-omni-1.2-unlimited"
 }
@@ -265,7 +265,7 @@ print(res.status_code, res.json())
     Generate bersifat asinkron. `202` berarti permintaan diterima dan antrean sudah disiapkan; hasilnya diambil nanti lewat job id. Satu-satunya `200` di endpoint ini adalah replay idempoten.
   </Accordion>
   <Accordion title="Kapan kredit dipotong dan kapan kembali?">
-    Dipotong sebelum job disimpan. Kalau job gagal, batal tersimpan, atau antrean penuh, kredit dikembalikan otomatis dengan reason refund yang tercatat di riwayat akun. Kamu tidak perlu membuat mekanisme refund sendiri.
+    Dipotong sebelum job disimpan. Kalau job gagal atau antrean penuh, kredit dikembalikan otomatis dengan reason refund yang tercatat di riwayat akun. Tidak ada endpoint pembatalan job: job berjalan sampai selesai atau batas 2 jam.
   </Accordion>
   <Accordion title="Apakah request bisa diulang dengan aman?">
     Ya, asal memakai `idempotencyKey` yang sama dan panjangnya minimal 8 karakter. Tanpa itu, setiap retry adalah job baru dengan tagihan baru.

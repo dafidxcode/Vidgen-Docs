@@ -1,5 +1,5 @@
 ---
-title: "Create a generation job"
+title: "Create job"
 description: "Send a prompt and references to create a video or image. Returns a job id for polling."
 keywords: ["POST /api/v1/generate", "text to video", "image to video", "202 accepted"]
 api: 'POST /api/v1/generate'
@@ -24,7 +24,7 @@ Creates one generation job. Credits are deducted at this endpoint, and the reque
 </ParamField>
 
 <ParamField body="prompt" type="string">
-  A description of what you want created. **Required** except for motion control models, which may leave it empty because the server fills in a neutral instruction. Maximum 2,500 characters for motion models.
+  A description of what you want created. **Required** except for motion control models, which may leave it empty because the server fills in a neutral instruction. Maximum **5,000 characters** for regular models and **2,500 characters** for motion models.
 
   The prompt passes through content filtering first; sensitive words, public figures, or indications of abuse are removed before the request is forwarded. Some models sold openly without filtering are recognizable by their id (`spicy`, `nsfw`) and are not filtered.
 </ParamField>
@@ -40,10 +40,10 @@ Creates one generation job. Credits are deducted at this endpoint, and the reque
       Resolution, e.g. `"720p"`, `"1080p"`, `"1K"`, `"2K"`, `"4K"`. Validated against `capabilities.resolutions`. When omitted, the server uses the first entry of that list.
     </ParamField>
     <ParamField body="ratio" type="string">
-      Aspect ratio: `"16:9"`, `"9:16"`, `"1:1"`, `"4:3"`, `"3:4"`, or `"auto"`. `aspect_ratio` is accepted as an alias.
+      Aspect ratio. Validated against the model's `capabilities.ratios` — not every model supports `1:1` or `auto`. `aspect_ratio` is accepted as an alias.
     </ParamField>
     <ParamField body="quality" type="string">
-      For image models that have `capabilities.qualities` (`low`, `medium`, `high`, `xhigh`, `max`). Also drives the price through the `quality:resolution` key. Ignored if the model does not support it.
+      For image models that have `capabilities.qualities` (`low`, `medium`, `high`, `xhigh`, `max`). It does not change the price today — image pricing follows resolution. Ignored if the model does not support it.
     </ParamField>
     <ParamField body="background" type="string">
       For image models that have `capabilities.backgrounds` (`auto`, `transparent`, `opaque`).
@@ -149,7 +149,7 @@ print(res.status_code, res.json())
       The id to poll at `GET /api/v1/jobs/{id}`.
     </ResponseField>
     <ResponseField name="status" type="string" required>
-      `"queued"` for a new job. Other values: `dispatching`, `processing`, `succeeded`, `failed`, `cancelled`.
+      `"queued"` for a new job. Other values: `dispatching`, `processing`, `succeeded`, `failed`.
     </ResponseField>
     <ResponseField name="model" type="string">
       Model id that was used.
@@ -227,7 +227,7 @@ print(res.status_code, res.json())
 
 ```json 403 — subscription-only model theme={null}
 {
-  "error": "Model \"Gemini Omni 1.2 Flash (Unlimited)\" hanya tersedia untuk paket Unlimited aktif.",
+  "error": "Model \"Gemini Omni 1.2 Flash\" hanya tersedia untuk paket Unlimited aktif.",
   "code": "unlimited_required",
   "model": "gemini-omni-1.2-unlimited"
 }
@@ -265,7 +265,7 @@ print(res.status_code, res.json())
     Generation is asynchronous. `202` means the request was accepted and the queue entry is set up; you fetch the result later through the job id. The only `200` on this endpoint is an idempotent replay.
   </Accordion>
   <Accordion title="When are credits deducted and when do they come back?">
-    They are deducted before the job is saved. If the job fails, the cancellation fails to save, or the queue is full, the credits are refunded automatically with a refund reason recorded in the account history. You do not need to build your own refund mechanism.
+    They are deducted before the job is saved. If the job fails or the queue is full, credits are refunded automatically with a refund reason recorded in the account history. There is no job-cancellation endpoint: jobs run until completion or the 2-hour limit.
   </Accordion>
   <Accordion title="Can a request be safely repeated?">
     Yes, as long as you use the same `idempotencyKey` with a length of at least 8 characters. Without it, every retry is a new job with a new charge.

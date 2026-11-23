@@ -18,7 +18,7 @@ curl -X POST https://vidgen.id/api/v1/generate \
   -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "wan-3.0",
+    "model": "wan-3.0-v3",
     "prompt": "Seekor rubah melintasi salju tipis di pagi buta, kamera steadicam mengikuti dari samping",
     "parameters": {
       "duration": "5",
@@ -39,7 +39,7 @@ const res = await fetch("https://vidgen.id/api/v1/generate", {
     "Content-Type": "application/json",
   },
   body: JSON.stringify({
-    model: "wan-3.0",
+    model: "wan-3.0-v3",
     prompt: "Seekor rubah melintasi salju tipis di pagi buta, kamera steadicam mengikuti dari samping",
     parameters: { duration: "5", ratio: "16:9", resolution: "720p" },
   }),
@@ -60,7 +60,7 @@ res = requests.post(
     "https://vidgen.id/api/v1/generate",
     headers={"Authorization": f"Bearer {os.environ['VIDGEN_API_KEY']}"},
     json={
-        "model": "wan-3.0",
+        "model": "wan-3.0-v3",
         "prompt": "Seekor rubah melintasi salju tipis di pagi buta, kamera steadicam mengikuti dari samping",
         "parameters": {"duration": "5", "ratio": "16:9", "resolution": "720p"},
     },
@@ -84,7 +84,7 @@ print(job["id"], job["status"])
   "job": {
     "id": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
     "status": "queued",
-    "model": "wan-3.0",
+    "model": "wan-3.0-v3",
     "category": "Video",
     "prompt": "Seekor rubah melintasi salju tipis di pagi buta...",
     "creditsCharged": 9,
@@ -118,7 +118,7 @@ curl https://vidgen.id/api/v1/jobs/9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b \
   "job": {
     "id": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
     "status": "succeeded",
-    "model": "wan-3.0",
+    "model": "wan-3.0-v3",
     "category": "Video",
     "queuePosition": null,
     "result": {
@@ -135,7 +135,7 @@ curl https://vidgen.id/api/v1/jobs/9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b \
 }
 ```
 
-    Status yang mungkin: `queued`, `dispatching`, `processing`, `succeeded`, `failed`, `cancelled`. Selama belum `succeeded`, field `result` bernilai `null`.
+    Status yang mungkin: `queued`, `dispatching`, `processing`, `succeeded`, `failed`. Selama belum `succeeded`, field `result` bernilai `null`.
   </Step>
 
   <Step title="Unduh dan simpan">

@@ -61,7 +61,7 @@ export async function waitForJob(id, { interval = 5_000, cap = 30_000, timeout =
 
   for (;;) {
     const job = await vidgen.job(id);
-    if (job.status === "succeeded" || job.status === "failed" || job.status === "cancelled") return job;
+    if (job.status === "succeeded" || job.status === "failed") return job;
     if (Date.now() + delay > deadline) return job;
     await new Promise((r) => setTimeout(r, delay));
     delay = Math.min(delay * 1.6, cap);
@@ -117,7 +117,7 @@ import { vidgen, waitForJob, estimateCredits } from "./vidgen.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
-const MODEL = "seedance-2.5-promo";
+const MODEL = "seedance-2.5-v3";
 const PARAMS = { duration: "5", ratio: "16:9", resolution: "480p" };
 
 // Katalog publik: tidak perlu key, tapi klien di atas tetap mengirimnya.
@@ -157,7 +157,7 @@ if (selesai.status === "succeeded") {
 
 ```js theme={null}
 try {
-  await vidgen.generate({ model: "seedance-2.5-promo", prompt: "..." });
+  await vidgen.generate({ model: "seedance-2.5-v3", prompt: "..." });
 } catch (err) {
   switch (err.status) {
     case 401: /* key salah atau dicabut — jangan diulang */ throw err;
@@ -179,7 +179,7 @@ try {
 Tipe respons pendek yang cukup untuk sebagian besar integrasi:
 
 ```ts types.ts theme={null}
-export type JobStatus = "queued" | "dispatching" | "processing" | "succeeded" | "failed" | "cancelled";
+export type JobStatus = "queued" | "dispatching" | "processing" | "succeeded" | "failed";
 
 export interface Job {
   id: string;

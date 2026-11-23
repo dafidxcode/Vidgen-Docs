@@ -7,7 +7,7 @@ keywords: ["image to video", "video referensi", "upload api", "batas durasi refe
 Referensi masuk ke body `references` pada `POST /api/v1/generate`. Ada dua cara menyediakannya.
 
 <Note>
-  Tidak semua model menerima referensi. Setiap model punya batas `maxReferenceImages`, `maxReferenceVideos`, dan `maxReferenceAudios` sendiri — sebagian bernilai `0` untuk jenis tertentu. Baca angka itu dari `GET /api/v1/models`, jangan dari daftar yang dihardcode.
+  Tidak semua model menerima referensi. Setiap model punya batas `maxReferenceImages`, `maxReferenceVideos`, dan `maxReferenceAudios` sendiri — sebagian bernilai `0`. Baca dari `GET /api/v1/models`, jangan hardcode.
 </Note>
 
 ## Cara 1 — unggah dulu (disarankan)
@@ -16,7 +16,7 @@ Referensi masuk ke body `references` pada `POST /api/v1/generate`. Ada dua cara 
 curl -X POST https://vidgen.id/api/v1/upload \
   -H "Authorization: Bearer vg_KEY_KAMU" \
   -F "file=@karakter.png" \
-  -F "model=seedance-2.5-promo"
+  -F "model=seedance-2.5-v3"
 ```
 
 ```json theme={null}
@@ -38,21 +38,19 @@ Lalu tempel objek `asset` utuh ke `references`:
 
 ```json theme={null}
 {
-  "model": "seedance-2.5-promo",
+  "model": "seedance-2.5-v3",
   "prompt": "karakter ini berlari menembus hutan pinus",
   "references": [{ "id": "ref_api_1762261900_karakter.png", "type": "image", "url": "/api/media/..." }]
 }
 ```
 
-Field `model` pada saat upload **tidak wajib tapi penting**: server memakai model target untuk memutuskan aturan durasi (misalnya kelonggaran untuk motion control) dan cara menyimpan berkas. Kalau kamu melewatinya, berkas diperlakukan dengan aturan umum.
+Field `model` saat upload **tidak wajib tapi penting**: server memakai model target untuk aturan durasi dan cara menyimpan berkas. Untuk model yang mendukung banyak referensi, unggahan disiapkan server-side agar job tidak bergantung pada file staging di mesin lain.
 
 <Warning>
-  Nilai `filename` pada respons adalah nama di penyimpanan server, bukan nama berkas yang kamu kirim. Simpan `id` dan `url` apa adanya; jangan membangun path sendiri.
+  Nilai `filename` pada respons adalah nama di penyimpanan server, bukan nama berkas kiriman. Simpan `id`, `url`, dan `filename` apa adanya.
 </Warning>
 
 ## Cara 2 — URL publik
-
-Kirim objek berisi `url` dan server yang mengunduhnya:
 
 ```json theme={null}
 "references": [
@@ -60,12 +58,12 @@ Kirim objek berisi `url` dan server yang mengunduhnya:
 ]
 ```
 
-- Server memakai timeout 20 detik. URL lambat atau melindungi dirinya dari bot akan gagal dengan `400`.
-- `type` boleh dilewat; server mendeteksi dari isi berkas (bukan dari ekstensi). Menyebutkan `type` secara eksplisit membuat perilaku lebih mudah ditebak.
-- Berkas hasil unduhan disimpan di penyimpanan sementara Vidgen, jadi kamu tidak perlu mengunggahnya dua kali.
+- Server memakai timeout 20 detik. URL lambat/terproteksi gagal `400`.
+- `type` boleh dilewat; server mendeteksi isi berkas.
+- Berkas hasil unduhan disimpan sementara oleh Vidgen.
 
 <Info>
-  Untuk URL yang butuh header privat (signed URL, token), pastikan tautannya masih berlaku saat request dibuat. Server tidak mengirim header apa pun saat mengunduh.
+  Untuk signed URL/token, pastikan tautan masih berlaku saat request dibuat. Server tidak mengirim header khusus saat mengunduh.
 </Info>
 
 ## Batas yang ditegakkan server
@@ -73,61 +71,67 @@ Kirim objek berisi `url` dan server yang mengunduhnya:
 | Aspek | Batas |
 | --- | --- |
 | Ukuran berkas | 100 MB |
-| Format terdeteksi | Gambar JPG/PNG/WebP, video MP4/WebM, audio MP3/WAV |
-| Jumlah berkas | 60 unggahan per jam per akun (`429` + header `Retry-After`) |
-| Gambar terlalu kecil | Sisi terpendek di bawah 100 px ditolak |
-| Gambar terlalu besar | Bila sisi terpendek < 300 px, sisi terpanjang > 1920 px, total > 4 juta px, atau > 3 MB → server mengecilkan otomatis ke sisi terpanjang 1920 px |
-| Durasi video/audio (umum) | 2–15 detik |
-| Video > 15 detik (umum) | Dipotong otomatis menjadi ±14,5 detik |
-| Durasi video referensi motion control | 3–30 detik; maksimal 10 detik bila orientasi mengikuti gambar |
-| Resolusi video referensi | Total minimal 300.000 px dan sisi terpendek minimal 360 px |
-| Motion control dengan durasi tak terbaca | Ditolak — ekspor sebagai MP4, bukan WebM |
+| Format | Gambar JPG/PNG/WebP/GIF, video MP4/WebM, audio MP3/WAV |
+| Jumlah unggahan | 60 berkas/jam per akun (`429` + `Retry-After`) |
+| Gambar terlalu kecil | Sisi terpendek < 100 px ditolak |
+| Gambar terlalu besar | Sisi terpendek < 300 px, sisi terpanjang > 1920 px, > 4 juta px, atau > 3 MB → diperkecil otomatis ke 1920 px |
+| Durasi video/audio umum | 2–15 detik |
+| Video > 15 detik (umum) | Dipotong otomatis ±14,5 detik |
+| Motion control | Video referensi 1–30 detik; `vg-motion` **total semua video ≤ 15 detik** |
+| Resolusi video referensi | Total ≥ 300.000 px dan sisi terpendek ≥ 360 px |
+| Motion control durasi tak terbaca | Ditolak — ekspor sebagai MP4 |
 
 ## Jumlah maksimum per model
 
-Batasnya **berbeda tiap model** dan diterbitkan di katalog. Tabel ini hanya potret per 19 November 2026; sumber kebenarannya tetap `capabilities.maxReferenceImages`, `maxReferenceVideos`, dan `maxReferenceAudios`.
+Sumber kebenaran tetap `capabilities.maxReferenceImages`, `maxReferenceVideos`, `maxReferenceAudios`, dan `maxReferenceVideoTotalSeconds`.
 
 | Model video | Gambar | Video | Audio |
 | --- | --- | --- | --- |
-| `seedance-2.5-promo` | 30 | 1 | 1 |
-| `seedance-2.5-nf` | 10 | 3 | 0 |
-| `seedance-2.5-flash` | 9 | 0 | 0 |
-| `vg-seedance-2.0` | 10 | 0 | 0 |
-| `wan-3.0` | 9 | 3 | 3 |
+| `gemini-omni-1.2-unlimited` | 3 | 1 | 0 |
+| `seedance-2.5-v3` | 30 | 3 | 3 |
+| `seedance-2.5-flash-v3` | 10 | 3 | 3 |
+| `seedance-2.0-standard-v3` | 9 | 3 | 3 |
+| `seedance-2.0-fast-v3` | 9 | 3 | 3 |
+| `seedance-2.0-mini-v3` | 9 | 3 | 3 |
+| `wan-3.0-v3` | 10 | 3 | 3 |
+| `wan-3.0-prime-v3` | 6 | 1 | 0 |
 | `kling-4.0` | 10 | 5 | 0 |
-| `muse-video` | 4 | 0 | 0 |
 | `minimax-h3` | 9 | 3 | 3 |
+| `minimax-h3-spicy-v5` | 9 | 0 | 0 |
+| `muse-video` | 4 | 0 | 0 |
+| `muse-video-v5` | 4 | 0 | 0 |
 | `gemini-omni-flash-1-1` | 7 | 0 | 0 |
-| `grok-imagine-1.5-fast` | 7 | 0 | 0 |
-| `kling-mc-3-0` | 1 | 1 | 0 |
-| `kling-mc-3-0-pro` | 1 | 1 | 0 |
 | `vg-motion` | 10 | 5 | 0 |
 | `vg-uncensored` | 10 | 5 | 0 |
-| `gemini-omni-1.2-unlimited` | 3 | 1 | 0 |
+| `grok-imagine-spicy-v3` | 1 | 0 | 0 |
+| `grok-imagine-1.5-fast` | 7 | 0 | 0 |
 
-Model gambar menerima **gambar saja**: 16 gambar untuk GPT Image 2.5/2.6, 14 untuk Nano Banana, 10 untuk Seedream 5.0/5.5, 9 untuk Wan 2.7 Spicy, 3 untuk Qwen Image 3.0, dan 1 untuk Vidgen Image (Unlimited). Video dan audio selalu `0`.
+Batas tambahan:
+
+- `vg-motion` wajib minimal 1 video dan total semua video ≤ **15 detik**.
+- `vg-uncensored` total semua video ≤ **15 detik**.
+- `gemini-omni-1.2-unlimited` menerima 1–3 gambar **atau** tepat 1 video + 1 gambar; video tanpa gambar ditolak.
+- Seedance audio: `seedance-2.5-v3` total audio 30 detik dan wajib disertai gambar/video; `seedance-2.5-flash-v3` mendukung audio-only (30 detik); varian 2.0 total audio 15 detik dan wajib disertai gambar/video.
+
+Model gambar menerima **gambar saja**: 16 untuk GPT Image 2.5/2.6, 14 untuk Nano Banana, 10 untuk Seedream 5.0/5.5, 9 untuk Wan 2.7 Spicy, 3 untuk Qwen Image 3.0, dan 1 untuk Vidgen Image Spicy. Video dan audio selalu `0`.
 
 <Note>
-  Mengirim video atau audio ke model gambar selalu ditolak dengan `400`, berapa pun jumlahnya. Model dengan batas `0` untuk suatu jenis juga menolak jenis itu.
+  Mengirim video/audio ke model gambar selalu ditolak `400`. Model dengan batas `0` untuk suatu jenis juga menolak jenis itu.
 </Note>
-
-<Warning>
-  `gemini-omni-1.2-unlimited` menerima 1-3 gambar **atau** 1 video bersama 1 gambar. Video tanpa gambar pasangan ditolak. `vidgen-image-unlimited` hanya menerima **satu** gambar referensi; lebih dari itu ditolak `400`.
-</Warning>
 
 ## Praktik yang menghindarkan kegagalan
 
 <AccordionGroup>
   <Accordion title="Simpan asset sekali, pakai berulang">
-    Aset yang sudah diunggah bisa dipakai di banyak job selama filenya ada. Selama kamu masih memakai referensi yang sama, jangan unggah ulang — batas 60 berkas/jam cepat habis kalau tiap job mengirim ulang gambar yang identik.
+    Aset yang sudah diunggah bisa dipakai di banyak job selama filenya ada. Jangan unggah ulang hanya karena job baru.
   </Accordion>
   <Accordion title="Sesuaikan rasio referensi dengan rasio keluaran">
-    Kalau gambar referensi 1:1 tetapi kamu meminta `ratio: "16:9"`, model akan mengisi ruang tambahan. Hasil paling stabil datang dari referensi yang rasionya sudah mirip dengan keluaran yang diminta.
+    Referensi yang rasionya mirip dengan keluaran memberi hasil paling stabil.
   </Accordion>
   <Accordion title="Untuk face-lock, pakai wajah depan">
-    Foto dengan wajah menyamping, tertutup, atau pencahayaan minim adalah penyebab paling umum hasil yang tidak mirip atau job yang gagal di tahap penyelarasan.
+    Wajah menyamping/tertutup adalah penyebab umum hasil tidak mirip.
   </Accordion>
   <Accordion title="Jangan kirim video dengan burn-in subtitle">
-    Teks yang terbakar di video referensi cenderung ikut direproduksi oleh model. Bersihkan dulu, baru unggah.
+    Teks yang terbakar di video referensi cenderung ikut direproduksi.
   </Accordion>
 </AccordionGroup>
