@@ -274,7 +274,7 @@ print(res.status_code, res.json())
     Yes. A body sending `watermark: false` or `n: 2` produces no error, but also no effect. Only `model`, `prompt`, `parameters`, `references`, and `idempotencyKey` are read.
   </Accordion>
   <Accordion title="Limits that make this request get rejected">
-    Two concurrent processes (Unlimited accounts only), 50 successful videos per day, the server queue being full, or the site being under maintenance. All of them use `429` or `503`.
+    Two active jobs from Unlimited quota models (Unlimited accounts only), 50 successful videos per day for Unlimited accounts, the server queue being full, or the site being under maintenance. All of them use `429` or `503`. Paid-model jobs do not count toward the 2-job limit.
   </Accordion>
   <Accordion title="Unlimited models and the 403 code">
     Models with `unlimitedOnly: true` in the catalog can only be used by accounts with an active Unlimited plan. Without a subscription, this endpoint answers `403` with `code: "unlimited_required"` and `model` set to the requested id. No credits are deducted. Do not confuse this `403` with the `403` from `GET /api/v1/jobs/{id}` (job owned by another account) — tell them apart by `code`.

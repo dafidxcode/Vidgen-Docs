@@ -153,6 +153,8 @@ Dua model kuota Unlimited:
 
 Tanpa langganan aktif, keduanya dijawab `403` dengan `code: "unlimited_required"`. Jangan menyaring model Unlimited dari `creditsDefault === 0`; pakai `unlimitedOnly`.
 
+Keduanya berbagi batas **2 job aktif dari model kuota Unlimited per akun**; job `queued` sudah dihitung dan job model berbayar tidak ikut dihitung. Lihat [Batas pemakaian](/concepts/concurrency-limits).
+
 ## Model gambar
 
 Enam belas model gambar aktif. Semuanya menerima gambar saja.

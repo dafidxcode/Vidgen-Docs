@@ -153,6 +153,8 @@ Two Unlimited-quota models:
 
 Without an active plan both return `403` with `code: "unlimited_required"`. Do not filter Unlimited models by `creditsDefault === 0`; use `unlimitedOnly`.
 
+Both share a **2 active jobs from Unlimited quota models per account** limit; `queued` jobs already count and paid-model jobs do not. See [Usage limits](/en/concepts/concurrency-limits).
+
 ## Image models
 
 Sixteen active image models. All accept images only.

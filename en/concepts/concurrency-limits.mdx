@@ -10,8 +10,8 @@ The Vidgen API uses limits to keep the queue fair. Limits attach to the **accoun
 
 | Limit | Value | Applies to | Status when hit |
 | --- | --- | --- | --- |
-| Concurrent processes | 2 | accounts with an active Unlimited quota | `429` |
-| Successful videos per day | 50, reset 00:00 WIB | all accounts, counted from dashboard + API | `429` |
+| Concurrent processes | 2 jobs from Unlimited quota models | accounts with an active Unlimited quota | `429` |
+| Successful videos per day | 50, reset 00:00 WIB | Unlimited accounts; credit accounts follow the operational limit (default 50) | `429` |
 | Media uploads | 60 files/hour | all accounts | `429` + `Retry-After` |
 | Queue depth | 100 jobs | shared server capacity | `429` |
 | Job lifetime | 2 hours | every job | `failed` + credits refunded |
@@ -31,13 +31,13 @@ This is only enforced for Unlimited quota usage. If your account pays per credit
 
 The correct pattern: do not fire requests and hope. Check first, or handle `429` as a rescheduling signal.
 
-### One model has a single queue
+### One count for all quota models
 
-`gemini-omni-1.2-unlimited` uses a **1-20 job queue per account on the Vidgen side**. You may submit up to 20 jobs; the server stores them as `queued` and forwards them **one at a time** to the generator. It only rejects when the queue is full: `429` with `Antrean model ini penuh`.
+`gemini-omni-1.2-unlimited` and `vidgen-image-unlimited` share the same active-job count: at most **2 jobs** in `queued`, `dispatching`, or `processing` per account. A `queued` job already counts, so firing several jobs at once does not extend the limit. The third job is answered `429` before any credit or quota is used.
 
-That limit **belongs to this model only**. Other models have their own queues, so a running 1.2 job does not block submits to another model, and vice versa.
+Only jobs from Unlimited quota models enter this count. Paid-model jobs are neither counted nor blocked by the 2-job limit, so an account can keep running credit models alongside the Unlimited quota.
 
-The consequence for integrators: you do not need to wait for the 1.2 queue to empty before sending to another model. For 1.2 itself, submit several jobs at once and show the queue position (`queue.position`); there is no need to wait for one to finish before sending the next.
+The limit attaches to the account, not the API key.
 
 ```js theme={null}
 const { limits } = await (await fetch(`${BASE}/user/credits`, { headers })).json();
@@ -51,6 +51,8 @@ if (limits.currentActiveJobs >= limits.maxConcurrentJobs) {
 ## Daily video quota
 
 It counts videos that **succeeded**. Failed jobs do not consume quota.
+
+Unlimited accounts are hard-capped at **50 successful videos per day**; the cap cannot be bypassed with credits and does not rise when an admin raises the operational limit. Credit accounts follow the admin operational limit (default 50). Image models do not count.
 
 ```json theme={null}
 {

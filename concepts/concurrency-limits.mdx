@@ -10,8 +10,8 @@ Vidgen API memakai batas untuk menjaga antrean tetap adil. Batasnya menempel di 
 
 | Batas | Nilai | Berlaku untuk | Status saat kena |
 | --- | --- | --- | --- |
-| Proses bersamaan | 2 | akun dengan kuota Unlimited aktif | `429` |
-| Video sukses per hari | 50, reset 00:00 WIB | semua akun, dihitung dari dashboard + API | `429` |
+| Proses bersamaan | 2 job dari model kuota Unlimited | akun dengan kuota Unlimited aktif | `429` |
+| Video sukses per hari | 50, reset 00:00 WIB | akun Unlimited; akun kredit mengikuti batas operasional (default 50) | `429` |
 | Unggahan media | 60 berkas/jam | semua akun | `429` + `Retry-After` |
 | Kedalaman antrean | 100 job | kapasitas server bersama | `429` |
 | Umur job | 2 jam | semua job | `failed` + kredit dikembalikan |
@@ -31,13 +31,13 @@ Hanya ditegakkan untuk pemakaian kuota Unlimited. Kalau akunmu membayar per kred
 
 Pola yang benar: jangan kirim sambil berharap. Cek dulu, atau tangani `429` sebagai sinyal penjadwalan ulang.
 
-### Satu model punya antrean tunggal
+### Satu hitungan untuk semua model kuota
 
-`gemini-omni-1.2-unlimited` memakai antrean **1-20 job per akun di sisi Vidgen**. Kamu boleh mengirim sampai 20 job; server menyimpannya sebagai `queued` lalu mengirimnya **satu per satu** ke generator. Yang menolak hanya saat antrean sudah 20: `429` dengan pesan `Antrean model ini penuh`.
+`gemini-omni-1.2-unlimited` dan `vidgen-image-unlimited` memakai hitungan aktif yang sama: maksimal **2 job** berstatus `queued`, `dispatching`, atau `processing` per akun. Job `queued` sudah dihitung, jadi mengirim beberapa job sekaligus tidak menambah batas. Job ketiga dijawab `429` sebelum kredit atau kuota terpakai.
 
-Batas itu **hanya milik model ini**. Model lain punya antrean sendiri, jadi job 1.2 yang sedang berjalan tidak memblokir submit ke model lain dan sebaliknya.
+Hanya job dari model kuota Unlimited yang masuk hitungan ini. Job model berbayar tidak dihitung dan tidak diblokir oleh batas 2 tersebut, sehingga akun bisa tetap menjalankan model kredit di samping kuota Unlimited.
 
-Konsekuensinya untuk integrator: kamu tidak perlu menunggu antrean 1.2 kosong sebelum mengirim ke model lain. Untuk 1.2 sendiri, kirim beberapa job sekaligus dan tampilkan posisi antrean (`queue.position`); tidak perlu menunggu satu selesai sebelum mengirim berikutnya.
+Batasnya menempel di akun, bukan di API key.
 
 ```js theme={null}
 const { limits } = await (await fetch(`${BASE}/user/credits`, { headers })).json();
@@ -51,6 +51,8 @@ if (limits.currentActiveJobs >= limits.maxConcurrentJobs) {
 ## Kuota video harian
 
 Terhitung dari video yang **berhasil**. Job gagal tidak memakan kuota.
+
+Akun Unlimited dibatasi keras **50 video sukses per hari**; batas ini tidak bisa dilewati dengan kredit dan tidak ikut naik bila admin menaikkan batas operasional. Akun kredit mengikuti batas operasional admin (default 50). Model gambar tidak dihitung.
 
 ```json theme={null}
 {

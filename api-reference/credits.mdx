@@ -84,13 +84,13 @@ print(info["user"]["credits"], info["unlimited"], info["limits"])
 
   <Expandable title="isi limits" defaultOpen>
     <ResponseField name="maxConcurrentJobs" type="number" required>
-      Proses bersamaan yang diizinkan untuk pemakaian kuota Unlimited. Saat ini `2`.
+      Job aktif dari model kuota Unlimited yang diizinkan. Saat ini `2`.
     </ResponseField>
     <ResponseField name="currentActiveJobs" type="number" required>
-      Job milik akunmu yang masih `queued`, `dispatching`, atau `processing`.
+      Job aktif dari model kuota Unlimited milik akunmu (`queued`, `dispatching`, atau `processing`). Job model berbayar tidak dihitung.
     </ResponseField>
     <ResponseField name="dailyVideoLimit" type="number" required>
-      Batas video sukses per hari. Saat ini `50`.
+      Batas video sukses per hari. Akun Unlimited maksimal `50`; akun kredit mengikuti batas operasional admin (default `50`).
     </ResponseField>
     <ResponseField name="dailyVideosGenerated" type="number" required>
       Sudah terpakai hari ini. Job gagal tidak dihitung.

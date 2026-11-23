@@ -84,13 +84,13 @@ print(info["user"]["credits"], info["unlimited"], info["limits"])
 
   <Expandable title="contents of limits" defaultOpen>
     <ResponseField name="maxConcurrentJobs" type="number" required>
-      Concurrent processes allowed for Unlimited quota usage. Currently `2`.
+      Active jobs from Unlimited quota models allowed. Currently `2`.
     </ResponseField>
     <ResponseField name="currentActiveJobs" type="number" required>
-      Jobs owned by your account that are still `queued`, `dispatching`, or `processing`.
+      Active jobs from Unlimited quota models owned by your account (`queued`, `dispatching`, or `processing`). Paid-model jobs are not counted.
     </ResponseField>
     <ResponseField name="dailyVideoLimit" type="number" required>
-      Maximum successful videos per day. Currently `50`.
+      Maximum successful videos per day. Unlimited accounts are capped at `50`; credit accounts follow the admin operational limit (default `50`).
     </ResponseField>
     <ResponseField name="dailyVideosGenerated" type="number" required>
       Already used today. Failed jobs are not counted.

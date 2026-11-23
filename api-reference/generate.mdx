@@ -274,7 +274,7 @@ print(res.status_code, res.json())
     Ya. Body yang mengirim `watermark: false` atau `n: 2` tidak error, tapi juga tidak berefek. Hanya `model`, `prompt`, `parameters`, `references`, `idempotencyKey` yang dibaca.
   </Accordion>
   <Accordion title="Batas yang membuat request ini ditolak">
-    Dua proses bersamaan (khusus akun Unlimited), 50 video sukses per hari, antrean server penuh, atau situs sedang pemeliharaan. Semuanya memakai `429` atau `503`.
+    Dua job aktif dari model kuota Unlimited (khusus akun Unlimited), 50 video sukses per hari untuk akun Unlimited, antrean server penuh, atau situs sedang pemeliharaan. Semuanya memakai `429` atau `503`. Job model berbayar tidak dihitung ke batas 2 tersebut.
   </Accordion>
   <Accordion title="Model Unlimited dan kode 403">
     Model dengan `unlimitedOnly: true` di katalog hanya bisa dipakai akun yang paket Unlimited-nya aktif. Tanpa langganan, endpoint ini menjawab `403` dengan `code: "unlimited_required"` dan `model` berisi id yang diminta. Kredit tidak terpotong. Jangan menyamakan `403` ini dengan `403` di `GET /api/v1/jobs/{id}` (job milik akun lain) — bedakan lewat `code`.
