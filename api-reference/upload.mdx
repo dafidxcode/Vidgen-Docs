@@ -24,8 +24,8 @@ Endpoint ini memakai `multipart/form-data`, bukan JSON.
 <ParamField body="model" type="string">
   Id model target. Tidak wajib, tetapi menentukan aturan yang dipakai server:
 
-  - Model motion control: rentang durasi video referensi dilonggarkan jadi 3–30 detik dan **tidak** dipotong otomatis.
-  - Model lain: video di atas 15 detik dipotong menjadi ±14,5 detik, dan audio harus 2–15 detik.
+  - Model motion: rentang video referensi mengikuti model. `vg-motion` menerima 1–15 detik; `vg-motion-v5`, `vg-motion-v5-uncensored`, `kling-mc-3-0-v5`, dan `kling-mc-3-0-pro-v5` menerima 3–30 detik. Video motion **tidak** dipotong otomatis.
+  - Model lain: video di atas 15 detik dipotong menjadi ±14,5 detik, kecuali model menaikkan batas lewat `maxReferenceVideoTotalSeconds` (mis. `seedance-2.5-official-v5` 29,8 detik). Audio umum harus 2–15 detik.
   - Beberapa jalur penyimpanan menyimpan berkas dengan cara berbeda per model.
 </ParamField>
 
@@ -97,7 +97,7 @@ asset = res.json()["asset"]
       Nama berkas di penyimpanan server, **bukan** nama yang kamu kirim. Jangan bangun path darinya.
     </ResponseField>
     <ResponseField name="duration" type="number">
-      Detik untuk video/audio. Kunci ini **tidak muncul** saat panjangnya tidak terdeteksi (misalnya pada gambar). Nilai inilah yang menentukan durasi keluaran pada model motion control.
+      Detik untuk video/audio. Kunci ini **tidak muncul** saat panjangnya tidak terdeteksi (misalnya pada gambar). Pada model motion, nilai ini dipakai untuk memvalidasi batas referensi; durasi keluaran tetap 15 atau 30 detik sesuai model.
     </ResponseField>
     <ResponseField name="width" type="number">
       Lebar terdeteksi; ikut tidak muncul bila tidak tersedia.
@@ -154,8 +154,9 @@ asset = res.json()["asset"]
 | Laju | 60 berkas per jam per akun, dengan header `Retry-After` saat kena `429` |
 | Gambar terlalu kecil | Sisi terpendek di bawah 100 px → `400` |
 | Gambar terlalu besar | Sisi terpendek < 300 px, sisi terpanjang > 1920 px, total > 4 juta px, atau > 3 MB → dikecilkan otomatis |
-| Video/audio umum | Durasi 2–15 detik; video lebih panjang dipotong ke ±14,5 detik |
-| Motion control | Durasi 3–30 detik; `orientation: "image"` membatasi sampai 10 detik |
+| Video/audio umum | Durasi 2–15 detik; video lebih panjang dipotong ke ±14,5 detik, kecuali `maxReferenceVideoTotalSeconds` model lebih besar |
+| Motion `vg-motion` | Video 1–15 detik; total semua video ≤ 15 detik |
+| Motion VG-5/Kling | Video 3–30 detik; tidak dipotong otomatis |
 | Video referensi minimum | Total piksel ≥ 300.000 dan sisi terpendek ≥ 360 px |
 | Durasi tidak terbaca (motion) | `400` — ekspor ulang sebagai MP4 |
 

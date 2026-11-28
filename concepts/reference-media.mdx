@@ -16,7 +16,7 @@ Referensi masuk ke body `references` pada `POST /api/v1/generate`. Ada dua cara 
 curl -X POST https://vidgen.id/api/v1/upload \
   -H "Authorization: Bearer vg_KEY_KAMU" \
   -F "file=@karakter.png" \
-  -F "model=seedance-2.5-v3"
+  -F "model=seedance-2.5-flash-v3"
 ```
 
 ```json theme={null}
@@ -38,13 +38,13 @@ Lalu tempel objek `asset` utuh ke `references`:
 
 ```json theme={null}
 {
-  "model": "seedance-2.5-v3",
+  "model": "seedance-2.5-flash-v3",
   "prompt": "karakter ini berlari menembus hutan pinus",
   "references": [{ "id": "ref_api_1762261900_karakter.png", "type": "image", "url": "/api/media/..." }]
 }
 ```
 
-Field `model` saat upload **tidak wajib tapi penting**: server memakai model target untuk aturan durasi dan cara menyimpan berkas. Untuk model yang mendukung banyak referensi, unggahan disiapkan server-side agar job tidak bergantung pada file staging di mesin lain.
+Field `model` saat upload **tidak wajib tapi penting**: server memakai model target untuk aturan durasi dan cara menyimpan berkas. Untuk model motion, sertakan `model` agar video referensi tidak dipotong otomatis.
 
 <Warning>
   Nilai `filename` pada respons adalah nama di penyimpanan server, bukan nama berkas kiriman. Simpan `id`, `url`, dan `filename` apa adanya.
@@ -76,44 +76,56 @@ Field `model` saat upload **tidak wajib tapi penting**: server memakai model tar
 | Gambar terlalu kecil | Sisi terpendek < 100 px ditolak |
 | Gambar terlalu besar | Sisi terpendek < 300 px, sisi terpanjang > 1920 px, > 4 juta px, atau > 3 MB → diperkecil otomatis ke 1920 px |
 | Durasi video/audio umum | 2–15 detik |
-| Video > 15 detik (umum) | Dipotong otomatis ±14,5 detik |
-| Motion control | Video referensi 1–30 detik; `vg-motion` **total semua video ≤ 15 detik** |
+| Video > 15 detik (umum) | Dipotong otomatis ±14,5 detik, kecuali model menaikkan batas lewat `maxReferenceVideoTotalSeconds` (mis. `seedance-2.5-official-v5` 29,8 detik) |
+| Motion `vg-motion` | Video referensi 1–15 detik; total semua video ≤ 15 detik |
+| Motion VG-5/Kling | Video referensi 3–30 detik; tepat 1 gambar + 1 video |
 | Resolusi video referensi | Total ≥ 300.000 px dan sisi terpendek ≥ 360 px |
-| Motion control durasi tak terbaca | Ditolak — ekspor sebagai MP4 |
+| Durasi motion tak terbaca | Ditolak — ekspor sebagai MP4 |
+| Audio referensi | Total detik dibatasi per model; sebagian model mewajibkan gambar/video pendamping |
 
 ## Jumlah maksimum per model
 
-Sumber kebenaran tetap `capabilities.maxReferenceImages`, `maxReferenceVideos`, `maxReferenceAudios`, dan `maxReferenceVideoTotalSeconds`.
+Sumber kebenaran tetap `capabilities.maxReferenceImages`, `maxReferenceVideos`, `maxReferenceAudios`, `minReferenceImages`, `minReferenceVideos`, dan `maxReferenceVideoTotalSeconds`.
 
 | Model video | Gambar | Video | Audio |
 | --- | --- | --- | --- |
 | `gemini-omni-1.2-unlimited` | 3 | 1 | 0 |
-| `seedance-2.5-v3` | 30 | 3 | 3 |
-| `seedance-2.5-flash-v3` | 10 | 3 | 3 |
-| `seedance-2.0-standard-v3` | 9 | 3 | 3 |
+| `seedance-2.5-flash-v3` | 10 | 3 | 5 |
 | `seedance-2.0-fast-v3` | 9 | 3 | 3 |
 | `seedance-2.0-mini-v3` | 9 | 3 | 3 |
+| `vg-seedance-2.5-flash` | 30 | 5 | 10 |
+| `seedance-2.5-flash-v5` | 10 | 1 | 0 |
+| `seedance-2.5-official-v5` | 15 | 1 | 0 |
+| `seedance-2.0-v5` | 1 | 0 | 0 |
 | `wan-3.0-v3` | 10 | 3 | 3 |
 | `wan-3.0-prime-v3` | 6 | 1 | 0 |
-| `kling-4.0` | 10 | 5 | 0 |
-| `minimax-h3` | 9 | 3 | 3 |
-| `minimax-h3-spicy-v5` | 9 | 0 | 0 |
+| `kling-4.0` | 4 | 1 | 0 |
+| `magi-2.0` | 4 | 1 | 0 |
+| `kling-mc-3-0-v5` | 1 | 1 | 0 |
+| `kling-mc-3-0-pro-v5` | 1 | 1 | 0 |
+| `minimax-h3-v3` | 9 | 3 | 0 |
+| `minimax-h3-max-v3` | 9 | 3 | 0 |
 | `muse-video` | 4 | 0 | 0 |
 | `muse-video-v5` | 4 | 0 | 0 |
-| `gemini-omni-flash-1-1` | 7 | 0 | 0 |
 | `vg-motion` | 10 | 5 | 0 |
 | `vg-uncensored` | 10 | 5 | 0 |
-| `grok-imagine-spicy-v3` | 1 | 0 | 0 |
+| `vg-motion-v5` | 1 | 1 | 0 |
+| `vg-motion-v5-uncensored` | 1 | 1 | 0 |
 | `grok-imagine-1.5-fast` | 7 | 0 | 0 |
 
 Batas tambahan:
 
-- `vg-motion` wajib minimal 1 video dan total semua video ≤ **15 detik**.
+- `vg-motion` wajib minimal 1 video, maksimal 5 video, dan total semua video ≤ **15 detik**. Gambar karakter opsional, maksimal 10.
 - `vg-uncensored` total semua video ≤ **15 detik**.
+- `vg-motion-v5`, `vg-motion-v5-uncensored`, `kling-mc-3-0-v5`, dan `kling-mc-3-0-pro-v5` membutuhkan **tepat 1 gambar + 1 video** berdurasi 3–30 detik.
+- `muse-video-v5` mewajibkan minimal 1 gambar.
 - `gemini-omni-1.2-unlimited` menerima 1–3 gambar **atau** tepat 1 video + 1 gambar; video tanpa gambar ditolak.
-- Seedance audio: `seedance-2.5-v3` total audio 30 detik dan wajib disertai gambar/video; `seedance-2.5-flash-v3` mendukung audio-only (30 detik); varian 2.0 total audio 15 detik dan wajib disertai gambar/video.
+- `seedance-2.5-flash-v3` menerima audio-only, total audio 30 detik. `seedance-2.0-fast-v3` dan `seedance-2.0-mini-v3` total audio 15 detik dan wajib disertai gambar/video.
+- `seedance-2.5-flash-v5` dan `seedance-2.5-official-v5` menerima maksimal 1 video referensi dan tidak menerima audio.
 
-Model gambar menerima **gambar saja**: 16 untuk GPT Image 2.5/2.6, 14 untuk Nano Banana, 10 untuk Seedream 5.0/5.5, 9 untuk Wan 2.7 Spicy, 3 untuk Qwen Image 3.0, dan 1 untuk Vidgen Image Spicy. Video dan audio selalu `0`.
+Model gambar menerima **gambar saja**: 16 untuk GPT Image 2.6/2.5, 14 untuk Nano Banana 2.1/2.0/Lite, 8 untuk Nano Banana Pro, 10 untuk Seedream 5.0/5.5, 9 untuk Wan 2.7 Spicy/Pro Spicy, 3 untuk Qwen Image 3.0/Pro, dan 1 untuk Vidgen Image Spicy. Video dan audio selalu `0`.
+
+Model audio `suno-v6` dan `suno-cover-v6` menerima hingga 9 gambar dan 1 audio. Pengiriman lewat API key belum dibuka.
 
 <Note>
   Mengirim video/audio ke model gambar selalu ditolak `400`. Model dengan batas `0` untuk suatu jenis juga menolak jenis itu.

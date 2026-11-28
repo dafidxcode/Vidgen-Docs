@@ -1,7 +1,7 @@
 ---
 title: "Katalog model"
 description: "Cara membaca daftar model Vidgen dari runtime, arti setiap kapabilitas, dan referensi parameter untuk tiap model video, gambar, dan audio."
-keywords: ["model vidgen", "katalog model", "seedance", "kling", "gpt image", "nano banana", "qwen image", "vidgen image", "parameter yang didukung"]
+keywords: ["model vidgen", "katalog model", "seedance", "kling", "magi", "gpt image", "nano banana", "qwen image", "vidgen image", "parameter yang didukung"]
 ---
 
 Model Vidgen dikelola dari server dan bisa berubah kapan saja. Karena itu **jangan hardcode daftar model** di produkmu. Ambil dari runtime:
@@ -10,7 +10,7 @@ Model Vidgen dikelola dari server dan bisa berubah kapan saja. Karena itu **jang
 curl https://vidgen.id/api/v1/models
 ```
 
-Endpoint ini publik (tanpa API key) dan mengembalikan tiga keranjang: `video`, `image`, `audio`. Hanya model aktif yang muncul. Halaman ini adalah potret per **24 November 2026**; `GET /api/v1/models` tetap sumber kebenaran saat kode berjalan.
+Endpoint ini publik (tanpa API key) dan mengembalikan tiga keranjang: `video`, `image`, `audio`. Hanya model yang sedang dijual yang muncul. Halaman ini adalah potret per **26 November 2026**; `GET /api/v1/models` tetap sumber kebenaran saat kode berjalan.
 
 ## Bentuk satu entri
 
@@ -21,6 +21,7 @@ Endpoint ini publik (tanpa API key) dan mengembalikan tiga keranjang: `video`, `
   "category": "Image",
   "mode": "image",
   "creditsDefault": 0.6,
+  "badge": null,
   "unlimitedOnly": false,
   "priceMatrix": { "1K": 0.6, "2K": 0.8, "4K": 1.1 },
   "capabilities": {
@@ -30,10 +31,10 @@ Endpoint ini publik (tanpa API key) dan mengembalikan tiga keranjang: `video`, `
     "qualities": ["low", "medium", "high", "xhigh", "max"],
     "backgrounds": ["auto", "opaque", "transparent"],
     "outputFormats": ["png", "jpeg", "webp", "gif"],
+    "maxPrompt": 32000,
     "maxReferenceImages": 16,
     "maxReferenceVideos": 0,
-    "maxReferenceAudios": 0,
-    "gifT2iOnly": true
+    "maxReferenceAudios": 0
   }
 }
 ```
@@ -44,17 +45,21 @@ Endpoint ini publik (tanpa API key) dan mengembalikan tiga keranjang: `video`, `
 | `label` | Nama tampilan; jangan dijadikan kunci logika. |
 | `category` / `mode` | `Video`/`Image`/`Audio` dan versi huruf kecilnya. |
 | `creditsDefault` | Harga dasar bila tidak ada override yang cocok. |
+| `badge` | Badge tampilan opsional, mis. `News` atau `18+`. Jangan dipakai untuk logika harga. |
 | `unlimitedOnly` | Hanya untuk paket Unlimited aktif; tanpa langganan dijawab `403`. |
 | `priceMatrix` | Override harga per kunci: `"15"`, `"720p"`, `"720p:15"`, atau `"low:2K"`. |
 | `capabilities.durations` | Nilai valid untuk `parameters.duration`. |
-| `capabilities.ratios` | Nilai valid untuk `parameters.ratio`; `auto` hanya menuruti rasio masukan pada model yang mencantumkannya. |
+| `capabilities.ratios` | Nilai valid untuk `parameters.ratio`; `auto` hanya pada model yang mencantumkannya. |
 | `capabilities.resolutions` | Nilai valid untuk `parameters.resolution`. |
+| `capabilities.maxPrompt` | Batas prompt model ini, selalu diterbitkan. Bila kunci tidak ada pada klien lama, pakai fallback 5.000 karakter. |
 | `capabilities.maxReferenceImages` / `Videos` / `Audios` | Batas referensi per jenis. `0` berarti ditolak. |
+| `capabilities.minReferenceImages` | Jumlah gambar referensi minimum, bila model mewajibkannya. |
 | `capabilities.minReferenceVideos` | Minimum video referensi (model motion). |
 | `capabilities.maxReferenceVideoTotalSeconds` | Batas TOTAL durasi semua video referensi. |
 | `capabilities.minReferenceImagesWithVideo` / `maxReferenceImagesWithVideo` | Batas gambar saat ada video referensi. |
 | `capabilities.transparentMinImages` / `transparentMaxImages` | Syarat gambar untuk `background: transparent`. |
 | `capabilities.gifT2iOnly` | GIF hanya untuk text-to-image. |
+| `capabilities.fourKT2iOnly` | Output 4K hanya tanpa gambar referensi. |
 | `capabilities.qualities` / `backgrounds` / `outputFormats` | Pilihan parameter gambar. |
 | `capabilities.feature` / `motion` | Model motion: `minDurationSec`, `maxDurationSec`, `durationFromReference`. |
 | `capabilities.modes` / `versions` | Khusus audio: pola penulisan dan versi mesin. |
@@ -63,8 +68,10 @@ Kunci yang tidak ada berarti parameter tersebut diabaikan server — tidak error
 
 ## Batas prompt
 
-- Prompt teks maksimum **5.000 karakter** untuk semua model.
-- Model motion control dibatasi **2.500 karakter**.
+- Baca `capabilities.maxPrompt` dari katalog; nilainya berbeda per model.
+- Model gambar GPT Image 2.6 menerima hingga **32.000 karakter**, sementara sebagian model video hanya **2.000–4.000**.
+- `vg-motion` menerima **10.000 karakter**; model motion VG-5/Kling berada di **2.000–2.500**.
+- Server memakai fallback **5.000 karakter** hanya untuk baris katalog yang belum punya `maxPrompt`.
 - Prompt wajib kecuali model motion control (server mengisi instruksi netral).
 
 ## Parameter yang dimengerti API
@@ -79,61 +86,75 @@ Kunci yang tidak ada berarti parameter tersebut diabaikan server — tidak error
 | `output_format` / `format` | Gambar | Hanya jika model punya `outputFormats`. |
 | `negative_prompt` | Sebagian model | Hanya jika `supportsNegativePrompt`. |
 | `seed` | Sebagian model | Hanya jika `supportsSeed`. |
-| `orientation` | Motion control | `image` atau `video`. |
+| `orientation` | Mesin motion lama | `image` atau `video`; model motion yang dijual sekarang memakai `ratio`. |
 
 ## Model video
 
-Delapan belas model video aktif. Kolom referensi: **gambar / video / audio**.
+Dua puluh tiga model video aktif. Kolom referensi: **gambar / video / audio**.
 
 | `id` | Label | Durasi | Resolusi | Rasio | Referensi |
 | --- | --- | --- | --- | --- | --- |
-| `gemini-omni-1.2-unlimited` | Gemini Omni 1.2 Flash | `15` | `720p` `1080p` | `16:9` `9:16` | 3 / 1 / 0 |
-| `seedance-2.5-v3` | Seedance 2.5 VG-3 | `5` `10` `15` `30` | `480p` `720p` `1080p` | 7 pilihan | 30 / 3 / 3 |
-| `seedance-2.5-flash-v3` | Seedance 2.5 Flash VG-3 | `5` `10` `15` `30` | `480p` `720p` | 7 pilihan | 10 / 3 / 3 |
-| `seedance-2.0-standard-v3` | Seedance 2.0 Standard VG-3 | `5` `10` `15` | `480p` `720p` `1080p` `4k` | 7 pilihan | 9 / 3 / 3 |
+| `gemini-omni-1.2-unlimited` | Gemini Omni 1.2 Flash | `15` | `720p` `1080p` | 2 pilihan | 3 / 1 / 0 |
+| `seedance-2.5-flash-v3` | Seedance 2.5 Flash VG-3 | `5` `10` `15` `30` | `480p` `720p` | 7 pilihan | 10 / 3 / 5 |
 | `seedance-2.0-fast-v3` | Seedance 2.0 Fast VG-3 | `5` `10` `15` | `480p` `720p` | 7 pilihan | 9 / 3 / 3 |
 | `seedance-2.0-mini-v3` | Seedance 2.0 Mini VG-3 | `5` `10` `15` | `480p` `720p` | 7 pilihan | 9 / 3 / 3 |
+| `vg-seedance-2.5-flash` | Seedance 2.5 Flash | `30` | `720p` | 3 pilihan | 30 / 5 / 10 |
+| `seedance-2.5-flash-v5` | Seedance 2.5 Flash VG-5 | `15` `30` | `480p` `720p` | `9:16` `16:9` | 10 / 1 / 0 |
+| `seedance-2.5-official-v5` | Seedance 2.5 Official VG-5 | `15` `30` | `480p` `720p` | `9:16` `16:9` | 15 / 1 / 0 |
+| `seedance-2.0-v5` | Seedance 2.0 VG-5 | `15` | `720p` | 4 pilihan | 1 / 0 / 0 |
 | `wan-3.0-v3` | Wan 3.0 VG-3 | `5` `10` `15` `30` | `480p` `720p` `1080p` | `16:9` `9:16` `1:1` `auto` | 10 / 3 / 3 |
 | `wan-3.0-prime-v3` | Wan 3.0 Prime VG-3 | `5` `10` `15` `30` | `480p` `720p` `1080p` | `16:9` `9:16` `1:1` | 6 / 1 / 0 |
-| `kling-4.0` | Kling 4.0 | `5` `10` `15` `30` | `720p` `1080p` | `16:9` `9:16` `1:1` `21:9` | 10 / 5 / 0 |
-| `minimax-h3` | MiniMax H3 | `5` `10` `15` | `2K` | 6 pilihan | 9 / 3 / 3 |
-| `minimax-h3-spicy-v5` | Minimax H3 Spicy VG-5 | `15` | `720p` `1080p` | `16:9` `9:16` `1:1` | 9 / 0 / 0 |
+| `kling-4.0` | Kling 4.0 | `5` `10` `15` `30` | `720p` `1080p` | `16:9` `9:16` `1:1` | 4 / 1 / 0 |
+| `magi-2.0` | Magi 2.0 | `15` `30` | `720p` `1080p` | `16:9` `9:16` `1:1` | 4 / 1 / 0 |
+| `kling-mc-3-0-v5` | Kling Motion Control 3.0 VG-5 | `30` | `720p` | `9:16` `16:9` | 1 / 1 / 0 |
+| `kling-mc-3-0-pro-v5` | Kling Motion Control 3.0 Pro VG-5 | `30` | `1080p` | `9:16` `16:9` | 1 / 1 / 0 |
+| `minimax-h3-v3` | MiniMax H3 VG-3 | `5` `10` `15` | `768p` `2k` | 5 pilihan | 9 / 3 / 0 |
+| `minimax-h3-max-v3` | MiniMax H3 Max VG-3 | `5` `10` `15` | `768p` `1080p` | 5 pilihan | 9 / 3 / 0 |
 | `muse-video` | Muse Video | `10` `20` `30` `40` `50` `60` | `720p` | 5 pilihan | 4 / 0 / 0 |
-| `muse-video-v5` | Muse Video VG-5 | `10` | `720p` | `16:9` `9:16` | 4 / 0 / 0 |
-| `gemini-omni-flash-1-1` | Gemini Omni 1.1 Flash | `10` | `720p` `1080p` | `16:9` `9:16` | 7 / 0 / 0 |
+| `muse-video-v5` | Muse Video VG-5 | `10` | `720p` | `9:16` `16:9` | 4 / 0 / 0 |
 | `vg-motion` | Vidgen Motion | `15` | `720p` | `16:9` `9:16` | 10 / 5 / 0 |
 | `vg-uncensored` | Vidgen Spicy | `15` `30` | `720p` | `16:9` `9:16` | 10 / 5 / 0 |
-| `grok-imagine-spicy-v3` | Grok Imagine Spicy | `10` | `720p` | 5 pilihan | 1 / 0 / 0 |
+| `vg-motion-v5` | Vidgen Motion VG-5 | `30` | `1080p` | `9:16` `16:9` | 1 / 1 / 0 |
+| `vg-motion-v5-uncensored` | Vidgen Motion VG-5 (Uncensored) | `30` | `1080p` | `9:16` `16:9` | 1 / 1 / 0 |
 | `grok-imagine-1.5-fast` | Grok Imagine 1.5 Fast | `15` `30` | `480p` `720p` | 5 pilihan | 7 / 0 / 0 |
 
-Untuk `vg-motion` dan `vg-uncensored`, **total durasi semua video referensi maksimal 15 detik**. `vg-motion` wajib minimal satu video referensi. `gemini-omni-1.2-unlimited` menerima 1–3 gambar **atau** tepat 1 video + 1 gambar.
+Catatan penting:
+
+- `gemini-omni-1.2-unlimited` menerima 1–3 gambar **atau** tepat 1 video + 1 gambar.
+- `vg-motion` dan `vg-uncensored` membatasi **total semua video referensi ≤ 15 detik**; `vg-motion` wajib minimal 1 video.
+- `muse-video-v5` mewajibkan minimal 1 gambar referensi.
+- `seedance-2.5-official-v5` membatasi total video referensi **29,8 detik**.
+- `kling-4.0` dan `magi-2.0` tidak menjual kontrol start/end frame maupun batch output.
 
 ### Harga video (kredit)
 
-Harga dicari per resolusi:durasi. Angka utama:
+Urutan durasi mengikuti kolom tabel sebelumnya. Selalu hitung dari `priceMatrix`.
 
-| `id` | 480p | 720p | 1080p | 4K / 2K |
-| --- | --- | --- | --- | --- |
-| `gemini-omni-1.2-unlimited` | — | 15s = 0 | 15s = 0 | — |
-| `seedance-2.5-v3` | 5/10/15/30 = 7.5/15/22.5/45 | 15/30/45/90 | 35/70/105/210 | — |
-| `seedance-2.5-flash-v3` | 5/10/15/30 = 10/20/30/60 | sama | — | — |
-| `seedance-2.0-standard-v3` | 5/10/15 = 5/10/15 | 10/20/30 | 18.75/37.5/56.25 | 4K: 40/80/120 |
-| `seedance-2.0-fast-v3` | 6.25/12.5/18.75 | sama | — | — |
-| `seedance-2.0-mini-v3` | 2.5/5/7.5 | 3.75/7.5/11.25 | — | — |
-| `wan-3.0-v3` | 6.25/12.5/18.5/35 | sama | 12.5/25/37.5/75 | — |
-| `wan-3.0-prime-v3` | 5/10/15/30 | 10/20/30/60 | 18.75/37.5/56.25/112.5 | — |
-| `kling-4.0` | — | 20/40.25/60.25/120.75 | 30.25/60.25/90.5/181 | — |
-| `minimax-h3` | — | — | — | 2K: 8.5/17.25/25.75 |
-| `minimax-h3-spicy-v5` | — | 15s = 8.25 | 15s = 9.75 | — |
-| `muse-video` | — | 10/20/30/40/50/60 = 5.5/8.25/8.25/11/14/16.75 | — | — |
-| `muse-video-v5` | — | 10s = 1 | — | — |
-| `gemini-omni-flash-1-1` | — | 10s = 10 | 10s = 15 | — |
-| `vg-motion` | — | 15s = 15 | — | — |
-| `vg-uncensored` | — | 15s = 22 · 30s = 30 | — | — |
-| `grok-imagine-spicy-v3` | — | 10s = 10 | — | — |
-| `grok-imagine-1.5-fast` | 15s = 7.5 · 30s = 15 | sama | — | — |
-
-`muse-video` berharga bertingkat, bukan per detik. Selalu hitung dari `priceMatrix`.
+| `id` | Harga per resolusi |
+| --- | --- |
+| `gemini-omni-1.2-unlimited` | 720p: 0 · 1080p: 0 |
+| `seedance-2.5-flash-v3` | 720p: 10/20/27.5/50 · 480p: 4/9/12/25 |
+| `seedance-2.0-fast-v3` | 720p: 6/12/18 · 480p: 3/6/9 |
+| `seedance-2.0-mini-v3` | 720p: 4/8/12 · 480p: 2.5/5/7.5 |
+| `vg-seedance-2.5-flash` | 720p: 30 |
+| `seedance-2.5-flash-v5` | 480p: 11/20 · 720p: 12.5/22 |
+| `seedance-2.5-official-v5` | 480p: 15/25 · 720p: 15/25 |
+| `seedance-2.0-v5` | 720p: 6 |
+| `wan-3.0-v3` | 720p: 7/13/18/32 · 480p: 4/7/10/18 · 1080p: 13/25/35/75 |
+| `wan-3.0-prime-v3` | 720p: 4/7/10/17.5 · 480p: 2/4/7/10 · 1080p: 7/12/17.5/32.5 |
+| `kling-4.0` | 720p: 2/4/7/12 · 1080p: 7/12/20/40 |
+| `magi-2.0` | 720p: 10/15 · 1080p: 15/35 |
+| `kling-mc-3-0-v5` | 720p: 5 |
+| `kling-mc-3-0-pro-v5` | 1080p: 7.5 |
+| `minimax-h3-v3` | 768p: 6.25/12.5/18.75 · 2k: 8.75/17.5/26.25 |
+| `minimax-h3-max-v3` | 768p: 6.25/12.5/18.75 · 1080p: 12.5/25/37.5 |
+| `muse-video` | 720p: 5/8/10/12/14/15 |
+| `muse-video-v5` | 720p: 0.5 |
+| `vg-motion` | 720p: 14 |
+| `vg-uncensored` | 720p: 22/30 |
+| `vg-motion-v5` | 1080p: 6 |
+| `vg-motion-v5-uncensored` | 1080p: 7.5 |
+| `grok-imagine-1.5-fast` | 720p: 7.5/15 · 480p: 7.5/15 |
 
 ### Mode masukan
 
@@ -142,67 +163,40 @@ Harga dicari per resolusi:durasi. Angka utama:
 | Tidak ada | Text-to-video |
 | Gambar saja | Image-to-video |
 | Video + gambar | Reference-to-video |
-| Video saja | Ditolak pada Gemini Omni/Kling 4.0; model lain dapat memperlakukannya sebagai video referensi |
+| Video saja | Hanya model dengan `maxReferenceVideos > 0`; tetap cek batas gambar model |
 
 ## Model Unlimited
 
 Dua model kuota Unlimited:
 
-- `gemini-omni-1.2-unlimited` — label **Gemini Omni 1.2 Flash**; 15 detik, `720p`/`1080p`, rasio `16:9`/`9:16`, 1–3 gambar atau 1 video + 1 gambar, 0 kredit untuk pelanggan aktif. Watermark dihapus otomatis.
-- `vidgen-image-unlimited` — label **Vidgen Image Spicy**; 1K, rasio `1:1`/`4:3`/`3:4`, maksimal 1 gambar, 0 kredit.
+- `gemini-omni-1.2-unlimited` — 15 detik, `720p`/`1080p`, `16:9`/`9:16`, 1–3 gambar atau 1 video + 1 gambar, 0 kredit untuk pelanggan aktif.
+- `vidgen-image-unlimited` — ukuran mengikuti rasio (`1:1`, `4:3`, `3:4`), maksimal 1 gambar, 0 kredit.
 
 Tanpa langganan aktif, keduanya dijawab `403` dengan `code: "unlimited_required"`. Jangan menyaring model Unlimited dari `creditsDefault === 0`; pakai `unlimitedOnly`.
 
-Keduanya berbagi batas **2 job aktif dari model kuota Unlimited per akun**; job `queued` sudah dihitung dan job model berbayar tidak ikut dihitung. Lihat [Batas pemakaian](/concepts/concurrency-limits).
+Keduanya berbagi batas **2 job aktif dari model kuota Unlimited per akun**. Lihat [Batas pemakaian](/concepts/concurrency-limits).
 
 ## Model gambar
 
 Enam belas model gambar aktif. Semuanya menerima gambar saja.
 
-| `id` | Resolusi | Ref maks | Catatan |
-| --- | --- | --- | --- |
-| `gpt-image-2.6-sunburst` / `-flare` | `1K` `2K` `4K` | 16 | quality/background gratis; format `png` `jpeg` `webp` `gif`; GIF hanya T2I |
-| `gpt-image-2.5-sunburst` | `1K` `2K` `4K` | 16 | tanpa `output_format` |
-| `gpt-image-2.5-flare` | `1K` `2K` `4K` | 16 | tanpa `output_format` |
-| `nano-banana-2.1` | `1K` `2K` `4K` | 14 | 10 rasio |
-| `nano-banana-2-lite` | `1K` | 14 | 10 rasio |
-| `nano-banana-2` | `512px` `1K` `2K` `4K` | 14 | 14 rasio |
-| `nano-banana-pro` | `1K` `2K` `4K` | 8 | 10 rasio |
-| `seedream-5.0-flash` | `1K` `1.5K` `2K` | 10 | `transparent` butuh tepat 1 gambar |
-| `seedream-5.0-pro` | `1K` `1.5K` `2K` | 10 | `transparent` butuh tepat 1 gambar; +0.1 kredit/gambar ref |
-| `seedream-5.5` | `1K` `1.5K` `2K` | 10 | `transparent` butuh gambar ref; +0.3 kredit/gambar ref |
-| `wan2.7-image-spicy` | `1K` `2K` | 9 | 14 rasio |
-| `wan2.7-image-pro-spicy` | `1K` `2K` `4K` | 9 | 4K hanya T2I |
-| `qwen-image-3.0` | `1K` `2K` | 3 | 20 rasio + `auto`; +0.1 kredit/gambar ref |
-| `qwen-image-3.0-pro` | `1K` `2K` | 3 | 20 rasio + `auto`; +0.1 kredit/gambar ref |
-| `vidgen-image-unlimited` | `1K` | 1 | `png`, `1:1` `4:3` `3:4`, 0 kredit |
-
-### Harga gambar (kredit)
-
-| `id` | 1K | 1.5K | 2K | 4K |
+| `id` | Resolusi | Ref maks | Harga | Catatan |
 | --- | --- | --- | --- | --- |
-| `gpt-image-2.6-sunburst` / `-flare` | 0.6 | — | 0.8 | 1.1 |
-| `gpt-image-2.5-sunburst` | 0.8 | — | 1.7 | 3.3 |
-| `gpt-image-2.5-flare` | 0.6 | — | 1.1 | 2.2 |
-| `nano-banana-2.1` | 0.6 | — | 1.1 | 1.4 |
-| `nano-banana-2-lite` | 0.6 | — | — | — |
-| `nano-banana-2` | 1.1 (512px/1K) | — | 1.7 | 2.2 |
-| `nano-banana-pro` | 1.7 | — | 2.5 | 3.3 |
-| `seedream-5.0-flash` | 0.5 | 0.5 | 0.5 | — |
-| `seedream-5.0-pro` | 1.0 | 1.0 | 1.9 | — |
-| `seedream-5.5` | 0.6 | 0.6 | 0.7 | — |
-| `wan2.7-image-spicy` | 0.8 | — | 0.8 | — |
-| `wan2.7-image-pro-spicy` | 2.1 | — | 2.1 | 2.1 |
-| `qwen-image-3.0` | 0.8 | — | 0.8 | — |
-| `qwen-image-3.0-pro` | 1.1 | — | 2.1 | — |
-| `vidgen-image-unlimited` | 0 | — | — | — |
-
-Surcharge referensi (ditambahkan ke harga dasar):
-
-- `seedream-5.0-pro`: **0.1 kredit per gambar referensi** (maks 10).
-- `seedream-5.5`: **0.3 kredit per gambar referensi** (maks 10).
-- `qwen-image-3.0` / `-pro`: **0.1 kredit per gambar referensi** (maks 3).
-- Model lain: referensi tidak menambah biaya.
+| `vidgen-image-unlimited` | size dari rasio | 1 | 0 | 3 rasio |
+| `gpt-image-2.6-sunburst` / `gpt-image-2.6-flare` | `1K` `2K` `4K` | 16 | 0.6 / 0.8 / 1.1 | background + format |
+| `gpt-image-2.5-sunburst` | `1K` `2K` `4K` | 16 | 0.8 / 1.7 / 3.3 | tanpa `output_format` |
+| `gpt-image-2.5-flare` | `1K` `2K` `4K` | 16 | 0.6 / 1.1 / 2.2 | tanpa `output_format` |
+| `nano-banana-2.1` | `1K` `2K` `4K` | 14 | 0.6 / 1.1 / 1.4 | 10 rasio |
+| `nano-banana-2-lite` | `1K` | 14 | 0.6 | 10 rasio |
+| `nano-banana-2` | `512px` `1K` `2K` `4K` | 14 | 1.1 / 1.1 / 1.7 / 2.2 | 14 rasio |
+| `nano-banana-pro` | `1K` `2K` `4K` | 8 | 1.7 / 2.5 / 3.3 | 10 rasio |
+| `wan2.7-image-spicy` | `1K` `2K` | 9 | 0.8 / 0.8 | 14 rasio |
+| `wan2.7-image-pro-spicy` | `1K` `2K` `4K` | 9 | 2.1 / 2.1 / 2.1 | 4K hanya T2I |
+| `seedream-5.0-flash` | `1K` `1.5K` `2K` | 10 | 0.5 | background opaque/transparent |
+| `seedream-5.0-pro` | `1K` `1.5K` `2K` | 10 | 1.0 / 1.0 / 1.9 | +0.1 kredit/gambar ref |
+| `seedream-5.5` | `1K` `1.5K` `2K` | 10 | 0.6 / 0.6 / 0.7 | +0.3 kredit/gambar ref |
+| `qwen-image-3.0` | `1K` `2K` | 3 | 0.8 / 0.8 | 20 rasio; +0.1 kredit/gambar ref |
+| `qwen-image-3.0-pro` | `1K` `2K` | 3 | 1.1 / 2.1 | 20 rasio; +0.1 kredit/gambar ref |
 
 ## Audio
 
@@ -211,18 +205,21 @@ Surcharge referensi (ditambahkan ke harga dasar):
 | `suno-v6` | Suno Music | 3 | `custom`, `simple` | `V6`, `V6 Wild` | 1 |
 | `suno-cover-v6` | Suno Cover | 4 | `cover` | `V6`, `V6 Wild` | 1 |
 
-Generate audio lewat API key belum dibuka; gunakan dashboard.
+Keduanya juga menerima hingga 9 gambar referensi. Generate audio lewat API key belum dibuka; gunakan dashboard.
 
 ## Model motion control
 
-Saat ini hanya **`vg-motion`**:
+Saring katalog dengan `capabilities.feature === "motion"`.
 
-- `feature: "motion"`, durasi tetap `15`, wajib minimal 1 video referensi.
-- Maksimal 10 gambar + 5 video; total durasi video maksimal 15 detik.
-- Prompt boleh kosong; server mengisi instruksi netral.
-- `durationFromReference: false` — durasi keluaran dipilih dari katalog.
+| `id` | Durasi | Resolusi | Gambar | Video | Harga |
+| --- | --- | --- | --- | --- | --- |
+| `vg-motion` | 15 | 720p | 10 | 5 | 14 |
+| `vg-motion-v5` | 30 | 1080p | 1 | 1 | 6 |
+| `vg-motion-v5-uncensored` | 30 | 1080p | 1 | 1 | 7.5 |
+| `kling-mc-3-0-v5` | 30 | 720p | 1 | 1 | 5 |
+| `kling-mc-3-0-pro-v5` | 30 | 1080p | 1 | 1 | 7.5 |
 
-Filter dari katalog dengan `capabilities.feature === "motion"`.
+`vg-motion` wajib minimal 1 video, mengizinkan hingga 10 gambar + 5 video, dan total video ≤ 15 detik; gambar karakter bersifat opsional. Model VG-5/Kling justru membutuhkan tepat 1 gambar karakter + 1 video gerakan berdurasi 3–30 detik.
 
 ## Urutan pencarian harga
 
@@ -237,5 +234,5 @@ Kunci durasi dicoba dalam bentuk `"15"` dan `"15s"`, kombinasi dicoba dua urutan
 `model` dicocokkan dengan id katalog; ejaan titik dan tanda hubung diperlakukan sama. Model nonaktif tetap ada di database untuk riwayat tetapi tidak muncul di katalog dan dijawab `409` jika dipanggil.
 
 <Note>
-Dua model bisa punya label mirip tetapi id/harga berbeda — misalnya `gemini-omni-flash-1-1` (berbayar) dan `gemini-omni-1.2-unlimited` (kuota Unlimited). Pilih berdasarkan `id`, bukan `label`.
+Dua model bisa punya label mirip tetapi id/harga berbeda — misalnya `seedance-2.5-flash-v3` (VG-3) dan `vg-seedance-2.5-flash` (mesin dan harga berbeda), atau `muse-video` dan `muse-video-v5`. Pilih berdasarkan `id`, bukan `label`.
 </Note>

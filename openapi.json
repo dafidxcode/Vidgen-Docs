@@ -473,8 +473,7 @@
           },
           "prompt": {
             "type": "string",
-            "description": "Wajib kecuali model motion control. Maksimal 5.000 karakter; model motion dibatasi 2.500 karakter. Disaring lebih dulu sebelum diteruskan.",
-            "maxLength": 5000
+            "description": "Wajib kecuali model motion control. Batas panjang berbeda per model: baca `capabilities.maxPrompt` dari `GET /api/v1/models` (fallback server 5.000 karakter). Disaring lebih dulu sebelum diteruskan."
           },
           "parameters": {
             "type": "object",
@@ -483,12 +482,12 @@
               "duration": { "type": "string", "description": "Detik, akhiran `s` boleh. Diabaikan pada motion control. Bila dilewat, dipakai entri pertama `capabilities.durations` dan harga dihitung dari nilai itu." },
               "resolution": { "type": "string", "description": "Contoh `720p`, `1080p`, `1K`, `2K`, `4K`. Bila dilewat, dipakai entri pertama `capabilities.resolutions`." },
               "ratio": { "type": "string", "description": "`16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `auto`. Alias: `aspect_ratio`." },
-              "quality": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "description": "Hanya jika model punya `capabilities.qualities`. Ikut menentukan harga lewat kunci `quality:resolution`." },
+              "quality": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "description": "Hanya jika model punya `capabilities.qualities`. Saat ini tidak mengubah harga; harga gambar mengikuti resolusi." },
               "background": { "type": "string", "description": "Hanya jika model punya `capabilities.backgrounds`." },
               "output_format": { "type": "string", "description": "Alias: `format`." },
               "negative_prompt": { "type": "string", "description": "Hanya jika `supportsNegativePrompt`." },
               "seed": { "type": "string", "description": "Hanya jika `supportsSeed`." },
-              "orientation": { "type": "string", "enum": ["image", "video"], "description": "Khusus motion control." }
+              "orientation": { "type": "string", "enum": ["image", "video"], "description": "Khusus mesin motion lama. Model motion yang dijual sekarang memakai `ratio`." }
             },
             "additionalProperties": true
           },
@@ -596,6 +595,7 @@
             "type": "boolean",
             "description": "`true` bila model hanya untuk pemilik paket Unlimited aktif. Jangan menyaring dari `creditsDefault === 0`; pakai flag ini."
           },
+          "badge": { "type": ["string", "null"], "description": "Badge tampilan, mis. `News` atau `18+`; jangan dipakai untuk logika harga." },
           "priceMatrix": {
             "type": "object",
             "description": "Override per kunci: durasi, resolusi, `res:duration`, atau `quality:resolution`.",
@@ -607,16 +607,29 @@
               "durations": { "type": "array", "items": { "type": "string" } },
               "ratios": { "type": "array", "items": { "type": "string" } },
               "resolutions": { "type": "array", "items": { "type": "string" } },
+              "maxPrompt": { "type": "integer", "description": "Batas panjang prompt untuk model ini." },
               "maxReferenceImages": { "type": "integer" },
               "maxReferenceVideos": { "type": "integer" },
               "maxReferenceAudios": { "type": "integer" },
+              "minReferenceImages": { "type": "integer", "description": "Hanya muncul bila lebih dari 0." },
               "minReferenceVideos": { "type": "integer", "description": "Hanya muncul bila lebih dari 0." },
+              "minReferenceImagesWithVideo": { "type": "integer" },
+              "maxReferenceImagesWithVideo": { "type": "integer" },
+              "maxReferenceVideoTotalSeconds": { "type": "number" },
+              "maxReferenceVideoTotalSecondsWithOutput": { "type": "number" },
+              "maxReferenceAudioSeconds": { "type": "number" },
+              "audioRequiresVisual": { "type": "boolean" },
+              "transparentMinImages": { "type": "integer" },
+              "transparentMaxImages": { "type": "integer" },
+              "gifT2iOnly": { "type": "boolean" },
+              "fourKT2iOnly": { "type": "boolean" },
+              "maxBatchSize": { "type": "integer", "description": "Jumlah output independen per aksi." },
               "qualities": { "type": "array", "items": { "type": "string" }, "description": "Hanya pada model yang mendukung `parameters.quality`." },
               "backgrounds": { "type": "array", "items": { "type": "string" } },
               "outputFormats": { "type": "array", "items": { "type": "string" } },
               "supportsNegativePrompt": { "type": "boolean", "description": "Hanya muncul bila `true`." },
               "supportsSeed": { "type": "boolean", "description": "Hanya muncul bila `true`." },
-              "feature": { "type": "string", "enum": ["create", "motion"] },
+              "feature": { "type": "string", "enum": ["motion"], "description": "Hanya model transfer gerakan." },
               "motion": {
                 "type": "object",
                 "properties": {

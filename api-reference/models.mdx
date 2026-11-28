@@ -78,6 +78,9 @@ for m in models["video"]:
         <ResponseField name="resolutions" type="array<string>">
           Nilai valid untuk `parameters.resolution`.
         </ResponseField>
+        <ResponseField name="maxPrompt" type="number">
+          Batas panjang prompt untuk model ini. Selalu diterbitkan; fallback server adalah 5.000 karakter.
+        </ResponseField>
         <ResponseField name="maxReferenceImages" type="number">
           Batas gambar referensi.
         </ResponseField>
@@ -105,6 +108,12 @@ for m in models["video"]:
         <ResponseField name="gifT2iOnly" type="boolean">
           `true` bila output GIF hanya tersedia untuk text-to-image.
         </ResponseField>
+        <ResponseField name="fourKT2iOnly" type="boolean">
+          `true` bila output 4K hanya tersedia tanpa gambar referensi, mis. Wan 2.7 Pro Spicy.
+        </ResponseField>
+        <ResponseField name="minReferenceImages" type="number">
+          Jumlah gambar referensi minimum, mis. Muse Video VG-5.
+        </ResponseField>
         <ResponseField name="minReferenceVideos" type="number">
           Jumlah video referensi minimum. Hanya muncul bila lebih dari 0; permintaan tanpa video dijawab `400` sebelum kredit terpotong.
         </ResponseField>
@@ -124,7 +133,7 @@ for m in models["video"]:
           Hanya muncul bila `true`. Artinya `parameters.seed` diteruskan ke generator.
         </ResponseField>
         <ResponseField name="feature" type="string">
-          `"create"` atau `"motion"`. Model `motion` mengambil durasi dari video referensi dan mengabaikan `parameters.duration`.
+          Hanya muncul dengan nilai `"motion"` untuk model transfer gerakan. Model motion memakai video referensi sebagai sumber gerakan; aturan durasinya ada di `motion`.
         </ResponseField>
         <ResponseField name="motion" type="object">
           Hanya pada model motion: `minDurationSec`, `maxDurationSec`, dan kadang `durationFromReference`.
@@ -137,7 +146,7 @@ for m in models["video"]:
         </ResponseField>
       </Expandable>
 
-      Kunci opsional hanya diterbitkan saat modelnya memang punya. Kunci yang tidak ada berarti parameter itu diabaikan server — tidak error, tidak berpengaruh.
+      Sebagian besar kunci opsional hanya diterbitkan saat modelnya memang punya; `maxPrompt` selalu ada. Kunci yang tidak ada berarti parameter itu diabaikan server — tidak error, tidak berpengaruh.
     </ResponseField>
   </Expandable>
 </ResponseField>
@@ -154,13 +163,14 @@ for m in models["video"]:
         "label": "Muse Video",
         "category": "Video",
         "mode": "video",
-        "creditsDefault": 5.5,
+        "creditsDefault": 5,
         "unlimitedOnly": false,
         "priceMatrix": { "10s": 5.5, "20s": 8.25, "30s": 8.25, "40s": 11, "50s": 14, "60s": 16.75 },
         "capabilities": {
           "durations": ["10", "20", "30", "40", "50", "60"],
           "ratios": ["16:9", "9:16", "1:1", "4:3", "3:4"],
           "resolutions": ["720p"],
+          "maxPrompt": 4000,
           "maxReferenceImages": 4,
           "maxReferenceVideos": 0,
           "maxReferenceAudios": 0
@@ -178,12 +188,12 @@ for m in models["video"]:
           "durations": ["15"],
           "ratios": ["16:9", "9:16"],
           "resolutions": ["720p", "1080p"],
+          "maxPrompt": 5000,
           "maxReferenceImages": 3,
           "maxReferenceVideos": 1,
           "maxReferenceAudios": 0,
           "minReferenceImagesWithVideo": 1,
-          "maxReferenceImagesWithVideo": 1,
-          "feature": "create"
+          "maxReferenceImagesWithVideo": 1
         }
       }
     ],
@@ -200,13 +210,13 @@ for m in models["video"]:
           "durations": [],
           "ratios": ["1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9", "auto"],
           "resolutions": ["1K", "2K", "4K"],
+          "maxPrompt": 32000,
           "maxReferenceImages": 16,
           "maxReferenceVideos": 0,
           "maxReferenceAudios": 0,
           "qualities": ["low", "medium", "high", "xhigh", "max"],
           "backgrounds": ["auto", "opaque", "transparent"],
-          "outputFormats": ["png", "jpeg", "webp", "gif"],
-          "gifT2iOnly": true
+          "outputFormats": ["png", "jpeg", "webp", "gif"]
         }
       },
       {
@@ -220,11 +230,11 @@ for m in models["video"]:
         "capabilities": {
           "durations": [],
           "ratios": ["1:1", "4:3", "3:4"],
-          "resolutions": ["1K"],
+          "resolutions": [],
+          "maxPrompt": 5000,
           "maxReferenceImages": 1,
           "maxReferenceVideos": 0,
-          "maxReferenceAudios": 0,
-          "outputFormats": ["png"]
+          "maxReferenceAudios": 0
         }
       }
     ],
@@ -241,7 +251,8 @@ for m in models["video"]:
           "durations": [],
           "ratios": [],
           "resolutions": [],
-          "maxReferenceImages": 0,
+          "maxPrompt": 5000,
+          "maxReferenceImages": 9,
           "maxReferenceVideos": 0,
           "maxReferenceAudios": 1,
           "modes": ["custom", "simple"],

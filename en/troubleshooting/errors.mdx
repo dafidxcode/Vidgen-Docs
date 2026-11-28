@@ -20,7 +20,11 @@ Every failure uses a `{ "error": "..." }` body. Extra diagnostic fields only app
     | `Model gambar hanya mendukung referensi gambar (maksimal N gambar).` | Sending video/audio to an image model. |
     | `Model ini hanya menerima prompt teks; gambar, video, dan audio referensi tidak didukung.` | All three reference limits of that model are `0`. Check `capabilities` in the catalog. |
     | `Model ini membutuhkan satu gambar karakter bersama video referensi.` | A video with no image was sent to a ref-to-video model. |
-    | `Motion Control butuh 1 gambar karakter dan 1 video referensi gerakan.` | The motion model got a reference count other than exactly one image + one video. |
+    | `Motion Control butuh 1 gambar karakter dan 1 video referensi gerakan.` | VG-5/Kling motion models require exactly 1 image + 1 video. |
+    | `Model ini membutuhkan N video referensi sebagai sumber gerakan...` | `vg-motion` was sent without a video, or below `minReferenceVideos`. |
+    | `Total durasi video referensi ... melebihi batas 15 detik.` | Total of all reference videos exceeds `maxReferenceVideoTotalSeconds`. |
+    | `Prompt melebihi N karakter untuk ...` | The prompt is longer than the model's `capabilities.maxPrompt`. |
+    | `Output 4K hanya tersedia tanpa gambar referensi...` | A `fourKT2iOnly` model was asked for 4K + reference images. |
     | `Gagal mengunduh media referensi dari URL: ... (HTTP ...)` | The server could not fetch the reference URL (403, 404, or timeout). |
     | `Durasi Video referensi (...) di luar batas (2-15 detik).` | The reference is too short or too long for this path. |
     | `Resolusi video ... terlalu kecil untuk video referensi.` | Below 300,000 total pixels or a shortest side < 360 px. |

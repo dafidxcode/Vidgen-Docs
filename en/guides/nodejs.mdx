@@ -117,7 +117,7 @@ import { vidgen, waitForJob, estimateCredits } from "./vidgen.js";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 
-const MODEL = "seedance-2.5-v3";
+const MODEL = "seedance-2.5-flash-v3";
 const PARAMS = { duration: "5", ratio: "16:9", resolution: "480p" };
 
 // Public catalog: no key needed, but the client above still sends one.
@@ -126,7 +126,7 @@ const model = catalog.video.find((m) => m.id === MODEL);
 if (!model) throw new Error(`${MODEL} is not available right now`);
 if (model.unlimitedOnly) throw new Error("this model needs an active Unlimited plan");
 
-console.log("estimated credits:", estimateCredits(model, PARAMS)); // 9
+console.log("estimated credits:", estimateCredits(model, PARAMS)); // 4
 
 const bytes = await readFile("character.png");
 const character = await vidgen.upload(new Blob([bytes], { type: "image/png" }), MODEL, "character.png");
@@ -157,7 +157,7 @@ if (finished.status === "succeeded") {
 
 ```js theme={null}
 try {
-  await vidgen.generate({ model: "seedance-2.5-v3", prompt: "..." });
+  await vidgen.generate({ model: "seedance-2.5-flash-v3", prompt: "..." });
 } catch (err) {
   switch (err.status) {
     case 401: /* wrong or revoked key — do not retry */ throw err;
@@ -218,16 +218,19 @@ export interface CatalogModel {
     durations: string[];
     ratios: string[];
     resolutions: string[];
+    maxPrompt?: number;
     maxReferenceImages: number;
     maxReferenceVideos: number;
     maxReferenceAudios: number;
+    minReferenceImages?: number;
     minReferenceVideos?: number;
+    maxReferenceVideoTotalSeconds?: number;
     qualities?: string[];
     backgrounds?: string[];
     outputFormats?: string[];
     supportsNegativePrompt?: boolean;
     supportsSeed?: boolean;
-    feature?: "create" | "motion";
+    feature?: "motion";
     motion?: { minDurationSec?: number; maxDurationSec?: number; durationFromReference?: boolean };
     modes?: string[];
     versions?: string[];

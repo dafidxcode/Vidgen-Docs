@@ -24,8 +24,8 @@ This endpoint uses `multipart/form-data`, not JSON.
 <ParamField body="model" type="string">
   Target model id. Not required, but it decides which rules the server applies:
 
-  - Motion control models: the reference video duration range is loosened to 3–30 seconds and the video is **not** trimmed automatically.
-  - Other models: video longer than 15 seconds is trimmed to about 14.5 seconds, and audio must be 2–15 seconds.
+  - Motion models: the reference video range follows the model. `vg-motion` accepts 1–15 seconds; `vg-motion-v5`, `vg-motion-v5-uncensored`, `kling-mc-3-0-v5`, and `kling-mc-3-0-pro-v5` accept 3–30 seconds. Motion videos are **not** auto-trimmed.
+  - Other models: video longer than 15 seconds is trimmed to about 14.5 seconds unless the model raises the cap via `maxReferenceVideoTotalSeconds` (e.g. `seedance-2.5-official-v5` at 29.8 seconds). General audio must be 2–15 seconds.
   - Some storage paths store files differently per model.
 </ParamField>
 
@@ -97,7 +97,7 @@ asset = res.json()["asset"]
       File name in server storage, **not** the name you sent. Do not build paths from it.
     </ResponseField>
     <ResponseField name="duration" type="number">
-      Seconds for video/audio. This key is **absent** when the length cannot be detected (for example, images). On motion control models this is the value that determines the output duration.
+      Seconds for video/audio. This key is **absent** when the length cannot be detected (for example, images). On motion models this value validates the reference limit; output duration stays 15 or 30 seconds depending on the model.
     </ResponseField>
     <ResponseField name="width" type="number">
       Detected width; also absent when unavailable.
@@ -154,8 +154,9 @@ asset = res.json()["asset"]
 | Rate | 60 files per hour per account, with a `Retry-After` header when you hit `429` |
 | Image too small | Shortest side below 100 px → `400` |
 | Image too large | Shortest side < 300 px, longest side > 1920 px, total > 4 million px, or > 3 MB → downscaled automatically |
-| General video/audio | Duration 2–15 seconds; longer video is trimmed to about 14.5 seconds |
-| Motion control | Duration 3–30 seconds; `orientation: "image"` caps it at 10 seconds |
+| General video/audio | Duration 2–15 seconds; longer video is trimmed to about 14.5 seconds unless the model's `maxReferenceVideoTotalSeconds` is larger |
+| Motion `vg-motion` | Video 1–15 seconds; total of all videos ≤ 15 seconds |
+| Motion VG-5/Kling | Video 3–30 seconds; not auto-trimmed |
 | Reference video minimum | Total pixels ≥ 300,000 and shortest side ≥ 360 px |
 | Unreadable duration (motion) | `400` — re-export as MP4 |
 

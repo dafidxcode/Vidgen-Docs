@@ -24,7 +24,7 @@ Membuat satu job generate. Kredit dipotong pada endpoint ini, dan request dijawa
 </ParamField>
 
 <ParamField body="prompt" type="string">
-  Deskripsi yang ingin dibuat. **Wajib** kecuali untuk model motion control, yang boleh kosong karena server mengisi instruksi netral. Maksimal **5.000 karakter** untuk model umum dan **2.500 karakter** untuk model motion.
+  Deskripsi yang ingin dibuat. **Wajib** kecuali untuk model motion control, yang boleh kosong karena server mengisi instruksi netral. Batas panjang **berbeda per model** dan diterbitkan sebagai `capabilities.maxPrompt` di katalog — misalnya GPT Image 2.6 menerima 32.000 karakter, `vg-motion` 10.000, dan model motion VG-5/Kling 2.000–2.500. Fallback server adalah 5.000 karakter.
 
   Prompt melewati penyaringan konten lebih dulu; kata sensitif, tokoh publik, atau indikasi pelanggaran dihapus sebelum diteruskan. Sebagian model yang secara terbuka dijual tanpa penyaringan dikenali dari id-nya (`spicy`, `nsfw`) dan tidak disaring.
 </ParamField>
@@ -58,13 +58,13 @@ Membuat satu job generate. Kredit dipotong pada endpoint ini, dan request dijawa
       Biji acak untuk hasil yang bisa diulang. Hanya diteruskan jika `capabilities.supportsSeed`.
     </ParamField>
     <ParamField body="orientation" type="string">
-      Khusus motion control: `"image"` (rasio mengikuti gambar karakter) atau `"video"` (rasio mengikuti video gerakan). Nilai lain diabaikan.
+      Khusus mesin motion lama: `"image"` (rasio mengikuti gambar karakter) atau `"video"` (rasio mengikuti video gerakan). Model motion yang dijual sekarang memakai `ratio`; nilai `orientation` lain diabaikan.
     </ParamField>
   </Expandable>
 </ParamField>
 
 <ParamField body="references" type="array<object>">
-  Bahan masukan: gambar karakter, produk, atau video gerakan. Tiap objek bisa berupa aset hasil [`POST /api/v1/upload`](/api-reference/upload) **atau** URL publik.
+  Bahan masukan: gambar karakter, produk, atau video gerakan. Tiap objek bisa berupa aset hasil [`POST /api/v1/upload`](/api-reference/upload) **atau** URL publik. Batas jumlah, minimum video, dan total durasi video dibaca dari `capabilities` model (`maxReferenceImages`, `maxReferenceVideos`, `maxReferenceAudios`, `minReferenceImages`, `minReferenceVideos`, `maxReferenceVideoTotalSeconds`).
 
   <Expandable title="objek referensi">
     <ParamField body="id" type="string">
@@ -200,7 +200,7 @@ print(res.status_code, res.json())
     "model": "muse-video",
     "category": "Video",
     "prompt": "secangkir kopi di meja kayu, cahaya pagi, kamera dolly perlahan ke kanan",
-    "creditsCharged": 3,
+    "creditsCharged": 8,
     "createdAt": "2026-11-04T09:12:44.000Z"
   },
   "queue": { "position": 2, "status": "queued" }
@@ -217,7 +217,7 @@ print(res.status_code, res.json())
     "category": "Video",
     "prompt": "secangkir kopi di meja kayu, cahaya pagi, kamera dolly perlahan ke kanan",
     "result": { "url": "https://vidgen.id/api/media-proxy?token=..." },
-    "creditsCharged": 3,
+    "creditsCharged": 8,
     "createdAt": "2026-11-04T09:12:44.000Z"
   },
   "queue": { "position": 0 },

@@ -139,7 +139,7 @@ from vidgen import Vidgen, VidgenError, estimate_credits
 
 api = Vidgen()
 
-MODEL = "seedance-2.5-v3"
+MODEL = "seedance-2.5-flash-v3"
 PARAMS = {"duration": "5", "ratio": "16:9", "resolution": "480p"}
 
 model = next((m for m in api.models()["video"] if m["id"] == MODEL), None)
@@ -148,7 +148,7 @@ if model is None:
 if model["unlimitedOnly"]:
     raise SystemExit("this model needs an active Unlimited plan")
 
-print("estimated credits:", estimate_credits(model, PARAMS))  # 9.0
+print("estimated credits:", estimate_credits(model, PARAMS))  # 4.0
 
 asset = api.upload("character.png", model=MODEL)
 
