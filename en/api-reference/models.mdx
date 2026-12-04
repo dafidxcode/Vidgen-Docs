@@ -290,7 +290,7 @@ Most optional keys are only emitted when the model actually has them; `maxPrompt
 
     The Gemini sparkle watermark on `gemini-omni-1.2-unlimited` video results is removed automatically before the job becomes `succeeded`: no extra credit charge, no special parameter, and roughly 1–3 minutes of added processing time (with one retry if cleaning fails transiently). The result URL always points to the clean file.
   </Accordion>
-  <Accordion title="Audio appears in the catalog but cannot be generated yet">
-    The `audio` bucket holds `suno-v6` and `suno-cover-v6`. Sending them through an API key is not open yet, so present them as "dashboard only". The `modes` and `versions` keys are published for future integration, not as a sign the endpoint is live.
+  <Accordion title="Audio can also be generated through the API key">
+    The `audio` bucket holds `suno-v6` and `suno-cover-v6`. Send the original model via [`POST /api/v1/suno-music`](/en/api-reference/suno-music); send a model with `modes: ["cover"]` via [`POST /api/v1/suno-cover`](/en/api-reference/suno-cover), which **requires** an `audioUrl`. Status and cancellation are polled on the same endpoint (`?jobId=...`). The catalog's `modes` and `versions` keys decide which endpoint accepts the model.
   </Accordion>
 </AccordionGroup>

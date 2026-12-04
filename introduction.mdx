@@ -14,10 +14,12 @@ Vidgen API adalah HTTP API resmi untuk mesin generate Vidgen. Semua yang bisa ka
 | Video dari gambar (`i2v`) | Didukung — kirim gambar referensi |
 | Motion control / transfer gerakan | Didukung — butuh video referensi |
 | Gambar (text-to-image, image edit) | Didukung penuh |
-| Audio / musik | Baru tersedia di dashboard, belum lewat API key |
+| Text-to-speech | Didukung — [`POST /api/v1/tts`](/api-reference/tts) |
+| Musik Suno (original & cover) | Didukung — [`suno-music`](/api-reference/suno-music) / [`suno-cover`](/api-reference/suno-cover) |
+| Asisten AI (MCP) | Didukung — [MCP server](/guides/mcp) di `vidgen.id/mcp` |
 | Transkripsi, hapus watermark, face-mask, storyboard | Hanya di dashboard |
 
-Daftar model bisa berubah tanpa notices karena katalog diatur dari server. Selalukan baca [katalog runtime](/api-reference/models) sebelum menampilkan pilihan model di produk kamu.
+Daftar model bisa berubah tanpa pemberitahuan karena katalog diatur dari server. Selalu baca [katalog runtime](/api-reference/models) sebelum menampilkan pilihan model di produk kamu.
 
 ## Siklus hidup job
 

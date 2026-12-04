@@ -1,0 +1,191 @@
+---
+title: "Text to speech"
+description: "Ubah teks jadi audio MP3 lewat API key. Hasil disimpan di server dan dikembalikan sebagai URL. Sertakan daftar suara yang bisa dipilih."
+keywords: ["POST /api/v1/tts", "text to speech", "tts", "GET /api/v1/tts/voices", "sintesis suara"]
+api: 'POST /api/v1/tts'
+---
+
+Ubah teks menjadi audio MP3. Berbeda dengan dashboard yang memutar potongan di peramban, endpoint ini menyimpan hasilnya di server dan mengembalikan URL yang bisa langsung dipakai.
+
+<Info>
+  Hasil MP3 disajikan lewat `/api/media/{filename}` dan **dibersihkan otomatis setelah ±24 jam**. Simpan salinannya di storage kamu bila perlu dipakai lebih lama.
+</Info>
+
+### Authorizations
+
+<ParamField path="Authorization" type="string" required>
+  API key berformat `Bearer vg_...`. Bisa juga memakai header `x-api-key`.
+</ParamField>
+
+### Request body
+
+<ParamField body="text" type="string" required>
+  Teks yang dibacakan. Maksimum **1.950 karakter** per panggilan. Untuk teks lebih panjang, potong sendiri dan gabungkan hasil audionya.
+</ParamField>
+
+<ParamField body="voice" type="string">
+  Nama suara, mis. `"id-ID-ArdiNeural"`. Ambil daftarnya dari [`GET /api/v1/tts/voices`](#daftar-suara).
+</ParamField>
+
+<ParamField body="voiceIndex" type="number">
+  Indeks suara dari daftar voices. Pakai salah satu dari `voice` atau `voiceIndex`.
+</ParamField>
+
+<ParamField body="pitch" type="number" default="0">
+  Nada, bilangan bulat `-100..100`.
+</ParamField>
+
+<ParamField body="rate" type="number" default="0">
+  Kecepatan bicara, bilangan bulat `-100..100`.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL theme={null}
+curl -X POST https://vidgen.id/api/v1/tts \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Selamat pagi, selamat datang di Vidgen.",
+    "voice": "id-ID-ArdiNeural",
+    "rate": 5
+  }'
+```
+
+```js Node.js theme={null}
+const res = await fetch("https://vidgen.id/api/v1/tts", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.VIDGEN_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    text: "Selamat pagi, selamat datang di Vidgen.",
+    voice: "id-ID-ArdiNeural",
+    rate: 5,
+  }),
+});
+
+const { audio } = await res.json();
+console.log(audio.url);
+```
+
+```python Python theme={null}
+res = requests.post(
+    "https://vidgen.id/api/v1/tts",
+    headers={"Authorization": f"Bearer {api_key}"},
+    json={"text": "Selamat pagi, selamat datang di Vidgen.", "voice": "id-ID-ArdiNeural", "rate": 5},
+)
+print(res.json()["audio"]["url"])
+```
+
+</RequestExample>
+
+### Responses
+
+<ResponseField name="success" type="boolean" required>
+  `true` saat audio berhasil dibuat.
+</ResponseField>
+
+<ResponseField name="audio" type="object" required>
+  Hasil suara.
+
+  <Expandable title="isi audio" defaultOpen>
+    <ResponseField name="url" type="string" required>
+      URL publik MP3, mis. `https://vidgen.id/api/media/tts_1762261900_ab12cd34.mp3`.
+    </ResponseField>
+    <ResponseField name="filename" type="string" required>
+      Nama berkas di penyimpanan server.
+    </ResponseField>
+    <ResponseField name="mime" type="string" required>
+      Selalu `audio/mpeg`.
+    </ResponseField>
+    <ResponseField name="sizeBytes" type="number">
+      Ukuran berkas hasil.
+    </ResponseField>
+    <ResponseField name="maxTextPerCall" type="number">
+      Batas karakter per panggilan saat ini (`1950`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="voiceName" type="string | null">
+  Nama suara yang benar-benar dipakai mesin, berguna untuk memastikan suara pilihanmu diterima.
+</ResponseField>
+
+<ResponseExample>
+
+```json 200 theme={null}
+{
+  "success": true,
+  "audio": {
+    "url": "https://vidgen.id/api/media/tts_1762261900_ab12cd34.mp3",
+    "filename": "tts_1762261900_ab12cd34.mp3",
+    "mime": "audio/mpeg",
+    "sizeBytes": 48213,
+    "maxTextPerCall": 1950
+  },
+  "voiceName": "id-ID-ArdiNeural"
+}
+```
+
+```json 400 — teks melebihi batas theme={null}
+{ "error": "Maksimal 1950 karakter per panggilan." }
+```
+
+```json 502 — layanan suara tidak merespons theme={null}
+{ "error": "Layanan suara sedang tidak merespons. Coba lagi." }
+```
+
+</ResponseExample>
+
+## Daftar suara
+
+<Info>
+  `GET /api/v1/tts/voices` mengembalikan suara yang bisa dipilih, di-cache 10 menit.
+</Info>
+
+<ParamField query="language" type="string">
+  Saring per bahasa, mis. `Indonesian` (pencocokan substring).
+</ParamField>
+
+<ParamField query="locale" type="string">
+  Saring per locale Edge, mis. `id-ID`.
+</ParamField>
+
+```bash cURL theme={null}
+curl "https://vidgen.id/api/v1/tts/voices?language=Indonesian" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 theme={null}
+{
+  "success": true,
+  "count": 2,
+  "voices": [
+    {
+      "index": 12,
+      "id": "id-ID-ArdiNeural",
+      "name": "Ardi",
+      "gender": "Male",
+      "language": "Indonesian",
+      "country": "Indonesia",
+      "engine": "Edge",
+      "locale": "id-ID"
+    }
+  ]
+}
+```
+
+## Batas & catatan
+
+| Aspek | Aturan |
+| --- | --- |
+| Panjang teks | 1.950 karakter per panggilan |
+| Laju | 40 permintaan per menit per akun |
+| Biaya | Saat ini **tidak memotong kredit** |
+| Umur hasil | ±24 jam, lalu dibersihkan otomatis |
+
+<Warning>
+  Satu panggilan menghasilkan satu berkas. Teks yang lebih panjang harus dipotong di sisi kamu dan disatukan sesuai kebutuhan.
+</Warning>

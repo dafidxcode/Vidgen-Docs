@@ -1,0 +1,195 @@
+---
+title: "Musik Suno"
+description: "Buat lagu dengan Suno lewat API key: satu job per lagu, dipotong kreditnya saat dibuat, hasilnya dipolling lewat jobId. Termasuk mode custom/simple dan parameter gaya."
+keywords: ["POST /api/v1/suno-music", "suno", "generate musik", "text to music", "lagu AI"]
+api: 'POST /api/v1/suno-music'
+---
+
+Membuat satu lagu Suno dari prompt/gaya/lirik. Mirip `/api/v1/generate`, kredit dipotong saat pembuatan dan hasilnya asinkron — kembaliannya adalah `jobId` untuk dipolling.
+
+<Info>
+  Model musik aktif: `suno-v6` (`modes`: `custom`, `simple`; `versions`: `V6`, `V6 Wild`). Ambil daftarnya dari [`GET /api/v1/models`](/api-reference/models) (keranjang `audio`). Untuk membuat cover dari audio, lihat [Musik Suno Cover](/api-reference/suno-cover).
+</Info>
+
+### Authorizations
+
+<ParamField path="Authorization" type="string" required>
+  API key berformat `Bearer vg_...`. Bisa juga memakai header `x-api-key`.
+</ParamField>
+
+### Request body
+
+<ParamField body="model" type="string" required>
+  Id model audio dari katalog, mis. `suno-v6`. Model yang bukan model original (mis. cover) ditolak.
+</ParamField>
+
+<ParamField body="version" type="string" required>
+  Varian mesin dari `capabilities.versions`, mis. `V6` atau `V6 Wild`.
+</ParamField>
+
+<ParamField body="mode" type="string" default="custom">
+  Pola penulisan: `custom` (title + style + lirik/instrumental) atau `simple` (satu baris prompt di `lyrics`). Model yang tidak mencantumkan `simple` selalu memakai `custom`.
+</ParamField>
+
+<ParamField body="title" type="string">
+  Judul lagu. **Wajib** pada mode `custom`, maksimum 80 karakter.
+</ParamField>
+
+<ParamField body="style" type="string">
+  Deskripsi gaya musik. **Wajib** pada mode `custom`, maksimum 1.000 karakter.
+</ParamField>
+
+<ParamField body="lyrics" type="string">
+  Lirik lagu (maks 50.000 karakter). Pada mode `simple`, berisi prompt satu baris. Tidak dipakai bila `instrumental` bernilai `true`.
+</ParamField>
+
+<ParamField body="instrumental" type="boolean" default="false">
+  Tanpa vokal. Saat `true`, lirik tidak diperlukan.
+</ParamField>
+
+<ParamField body="vocalGender" type="string" default="Auto">
+  `Auto`, `Female`, atau `Male`.
+</ParamField>
+
+<ParamField body="audioWeight" type="number" default="0.5">
+  Bobot kemiripan audio referensi, `0..1`.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL theme={null}
+curl -X POST https://vidgen.id/api/v1/suno-music \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "suno-v6",
+    "version": "V6",
+    "mode": "custom",
+    "title": "Senja di Kota",
+    "style": "indie pop akustik, gitar lembut, vokal pria",
+    "lyrics": "[verse]\nLampu kota menyala pelan..."
+  }'
+```
+
+```js Node.js theme={null}
+const res = await fetch("https://vidgen.id/api/v1/suno-music", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.VIDGEN_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    model: "suno-v6",
+    version: "V6",
+    mode: "custom",
+    title: "Senja di Kota",
+    style: "indie pop akustik, gitar lembut, vokal pria",
+    lyrics: "[verse]\nLampu kota menyala pelan...",
+  }),
+});
+
+const { job } = await res.json();
+console.log(job.id);
+```
+
+</RequestExample>
+
+### Responses
+
+<ResponseField name="success" type="boolean" required>
+  `true` saat job dibuat.
+</ResponseField>
+
+<ResponseField name="job" type="object" required>
+  <Expandable title="isi job" defaultOpen>
+    <ResponseField name="id" type="string" required>
+      Id job untuk polling.
+    </ResponseField>
+    <ResponseField name="status" type="string" required>
+      `processing` saat baru dibuat.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      `music` pada endpoint ini.
+    </ResponseField>
+    <ResponseField name="model" type="string">
+      Id model yang dipakai.
+    </ResponseField>
+    <ResponseField name="creditsCharged" type="number" required>
+      Kredit yang dipotong (mengikuti `creditsDefault` model).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="poll" type="string">
+  Path lengkap untuk memeriksa status job ini.
+</ResponseField>
+
+<ResponseExample>
+
+```json 202 theme={null}
+{
+  "success": true,
+  "job": {
+    "id": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
+    "status": "processing",
+    "kind": "music",
+    "model": "suno-v6",
+    "modelLabel": "Suno Music",
+    "creditsCharged": 3
+  },
+  "poll": "/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
+  "jobLogged": true
+}
+```
+
+```json 400 — varian tidak tersedia theme={null}
+{ "error": "Varian model tidak tersedia.", "code": "validation", "field": "version" }
+```
+
+```json 402 — kredit kurang theme={null}
+{ "error": "Kredit tidak cukup. Suno Music membutuhkan 3 kredit.", "code": "insufficient_credits", "required": 3 }
+```
+
+</ResponseExample>
+
+## Ambil status / riwayat
+
+<Info>
+  `GET /api/v1/suno-music` dengan `?jobId=...` mengembalikan satu job; tanpa `jobId` mengembalikan riwayat audio terbaru. Status job disegarkan dari mesin musik saat dipanggil, jadi cukup polling endpoint ini.
+</Info>
+
+```bash cURL theme={null}
+curl "https://vidgen.id/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 — selesai theme={null}
+{
+  "success": true,
+  "job": {
+    "id": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
+    "status": "succeeded",
+    "category": "Audio",
+    "model": "suno-v6",
+    "result": {
+      "url": "https://vidgen.id/api/media/vidgen_audio_clip1_1762261900.mp3",
+      "audio_urls": ["https://vidgen.id/api/media/vidgen_audio_clip1_1762261900.mp3"]
+    }
+  }
+}
+```
+
+Status yang mungkin: `queued`, `processing`, `succeeded`, `failed`, `cancelled`. Saat `failed`, `error_message` berisi pesan yang aman dibaca; kredit sudah dikembalikan otomatis.
+
+## Batalkan & refund
+
+```bash cURL theme={null}
+curl -X DELETE "https://vidgen.id/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 theme={null}
+{ "success": true, "refunded": true }
+```
+
+Pembatalan hanya berlaku untuk job `processing`/`queued`; kredit dikembalikan penuh dengan referensi idempoten sehingga refund tidak mungkin ganda.

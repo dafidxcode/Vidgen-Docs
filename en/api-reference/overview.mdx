@@ -4,7 +4,7 @@ description: "The five Vidgen API endpoints, the standard error shape, and the t
 keywords: ["api reference", "vidgen endpoints", "error format"]
 ---
 
-The Vidgen API has five endpoints. They all use the same origin, the same authentication, and the same error shape.
+The Vidgen API has several endpoints. They all use the same origin, the same authentication, and the same error shape.
 
 | Method | Path | Auth | Responds |
 | --- | --- | --- | --- |
@@ -13,6 +13,13 @@ The Vidgen API has five endpoints. They all use the same origin, the same authen
 | `POST` | [`/api/v1/upload`](/en/api-reference/upload) | API key | `200` asset object |
 | `GET` | [`/api/v1/models`](/en/api-reference/models) | public | `200` |
 | `GET` | [`/api/v1/user/credits`](/en/api-reference/credits) | API key | `200` |
+| `POST` | [`/api/v1/tts`](/en/api-reference/tts) | API key | `200` audio URL |
+| `GET` | [`/api/v1/tts/voices`](/en/api-reference/tts) | API key | `200` voice list |
+| `POST` | [`/api/v1/suno-music`](/en/api-reference/suno-music) | API key | `202` new job |
+| `GET`/`DELETE` | [`/api/v1/suno-music`](/en/api-reference/suno-music) | API key | `200` status / refund |
+| `POST` | [`/api/v1/suno-cover`](/en/api-reference/suno-cover) | API key | `202` new job |
+| `GET`/`DELETE` | [`/api/v1/suno-cover`](/en/api-reference/suno-cover) | API key | `200` status / refund |
+| `POST` | [`/mcp`](/en/guides/mcp) | API key (MCP) | Streamable HTTP |
 
 ## Conventions
 
@@ -71,5 +78,8 @@ There is an OpenAPI 3.1 spec in the documentation repository (`/openapi.json`), 
   </Card>
   <Card title="Read your balance" icon="coins" href="/en/api-reference/credits">
     Credits, Unlimited period, and the quota left today.
+  </Card>
+  <Card title="Use it via MCP" icon="plug" href="/en/guides/mcp">
+    Connect ChatGPT, Claude, or Cursor to Vidgen tools.
   </Card>
 </Columns>

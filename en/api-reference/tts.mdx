@@ -1,0 +1,191 @@
+---
+title: "Text to speech"
+description: "Turn text into MP3 audio through your API key. The result is stored on the server and returned as a URL. Includes the list of selectable voices."
+keywords: ["POST /api/v1/tts", "text to speech", "tts", "GET /api/v1/tts/voices", "voice synthesis"]
+api: 'POST /api/v1/tts'
+---
+
+Turn text into MP3 audio. Unlike the dashboard, which plays chunks in the browser, this endpoint stores the result on the server and returns a URL you can use directly.
+
+<Info>
+  The MP3 is served from `/api/media/{filename}` and is **cleaned up automatically after ~24 hours**. Keep your own copy if you need it longer.
+</Info>
+
+### Authorizations
+
+<ParamField path="Authorization" type="string" required>
+  API key formatted as `Bearer vg_...`. You can also use the `x-api-key` header.
+</ParamField>
+
+### Request body
+
+<ParamField body="text" type="string" required>
+  The text to be spoken. Maximum **1,950 characters** per call. For longer text, split it yourself and join the audio.
+</ParamField>
+
+<ParamField body="voice" type="string">
+  Voice name, e.g. `"en-US-AriaNeural"`. Get the list from [`GET /api/v1/tts/voices`](#voice-list).
+</ParamField>
+
+<ParamField body="voiceIndex" type="number">
+  Voice index from the voices list. Use either `voice` or `voiceIndex`.
+</ParamField>
+
+<ParamField body="pitch" type="number" default="0">
+  Pitch, an integer `-100..100`.
+</ParamField>
+
+<ParamField body="rate" type="number" default="0">
+  Speaking rate, an integer `-100..100`.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL theme={null}
+curl -X POST https://vidgen.id/api/v1/tts \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "Good morning, welcome to Vidgen.",
+    "voice": "en-US-AriaNeural",
+    "rate": 5
+  }'
+```
+
+```js Node.js theme={null}
+const res = await fetch("https://vidgen.id/api/v1/tts", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.VIDGEN_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    text: "Good morning, welcome to Vidgen.",
+    voice: "en-US-AriaNeural",
+    rate: 5,
+  }),
+});
+
+const { audio } = await res.json();
+console.log(audio.url);
+```
+
+```python Python theme={null}
+res = requests.post(
+    "https://vidgen.id/api/v1/tts",
+    headers={"Authorization": f"Bearer {api_key}"},
+    json={"text": "Good morning, welcome to Vidgen.", "voice": "en-US-AriaNeural", "rate": 5},
+)
+print(res.json()["audio"]["url"])
+```
+
+</RequestExample>
+
+### Responses
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the audio was created.
+</ResponseField>
+
+<ResponseField name="audio" type="object" required>
+  The speech result.
+
+  <Expandable title="audio contents" defaultOpen>
+    <ResponseField name="url" type="string" required>
+      Public MP3 URL, e.g. `https://vidgen.id/api/media/tts_1762261900_ab12cd34.mp3`.
+    </ResponseField>
+    <ResponseField name="filename" type="string" required>
+      File name in server storage.
+    </ResponseField>
+    <ResponseField name="mime" type="string" required>
+      Always `audio/mpeg`.
+    </ResponseField>
+    <ResponseField name="sizeBytes" type="number">
+      Size of the result file.
+    </ResponseField>
+    <ResponseField name="maxTextPerCall" type="number">
+      Current character limit per call (`1950`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="voiceName" type="string | null">
+  The voice actually used by the engine — useful to confirm your chosen voice was accepted.
+</ResponseField>
+
+<ResponseExample>
+
+```json 200 theme={null}
+{
+  "success": true,
+  "audio": {
+    "url": "https://vidgen.id/api/media/tts_1762261900_ab12cd34.mp3",
+    "filename": "tts_1762261900_ab12cd34.mp3",
+    "mime": "audio/mpeg",
+    "sizeBytes": 48213,
+    "maxTextPerCall": 1950
+  },
+  "voiceName": "en-US-AriaNeural"
+}
+```
+
+```json 400 — text over the limit theme={null}
+{ "error": "Maksimal 1950 karakter per panggilan." }
+```
+
+```json 502 — speech service not responding theme={null}
+{ "error": "Layanan suara sedang tidak merespons. Coba lagi." }
+```
+
+</ResponseExample>
+
+## Voice list
+
+<Info>
+  `GET /api/v1/tts/voices` returns the selectable voices and is cached for 10 minutes.
+</Info>
+
+<ParamField query="language" type="string">
+  Filter by language, e.g. `English` (substring match).
+</ParamField>
+
+<ParamField query="locale" type="string">
+  Filter by Edge locale, e.g. `en-US`.
+</ParamField>
+
+```bash cURL theme={null}
+curl "https://vidgen.id/api/v1/tts/voices?language=English" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 theme={null}
+{
+  "success": true,
+  "count": 2,
+  "voices": [
+    {
+      "index": 5,
+      "id": "en-US-AriaNeural",
+      "name": "Aria",
+      "gender": "Female",
+      "language": "English",
+      "country": "United States",
+      "engine": "Edge",
+      "locale": "en-US"
+    }
+  ]
+}
+```
+
+## Limits & notes
+
+| Aspect | Rule |
+| --- | --- |
+| Text length | 1,950 characters per call |
+| Rate | 40 requests per minute per account |
+| Cost | Currently **does not charge credits** |
+| Result lifetime | ~24 hours, then cleaned up automatically |
+
+<Warning>
+  One call produces one file. Longer text must be split on your side and joined as you need.
+</Warning>

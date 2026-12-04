@@ -1,0 +1,118 @@
+---
+title: "MCP server"
+description: "Hubungkan ChatGPT, Claude Code/Desktop, atau Cursor ke Vidgen lewat MCP: baca katalog model, unggah referensi, generate video/gambar, text-to-speech, dan musik Suno dari dalam asisten."
+keywords: ["MCP", "Model Context Protocol", "ChatGPT", "Claude", "Cursor", "vidgen.id/mcp", "AI agent"]
+---
+
+Vidgen menyediakan **MCP server** (Model Context Protocol) sehingga asisten AI bisa memakai API Vidgen langsung sebagai *tools*.
+
+- **URL**: `https://vidgen.id/mcp`
+- **Transport**: Streamable HTTP (stateless), dengan fallback untuk klien era 2025.
+- **Autentikasi**: API key Vidgen yang sama dengan REST API — `Authorization: Bearer vg_...` (atau header `x-api-key`).
+
+<Info>
+  Butuh API key? Buat di [halaman API key dashboard](/register). Setiap panggilan tool memotong kredit akun pemilik key, jadi jangan tempel key di tempat umum.
+</Info>
+
+## Tool yang tersedia
+
+| Tool | Fungsi |
+| --- | --- |
+| `list_models` | Katalog model aktif (video, image, audio) beserta harga dan batas referensi — **real time** dari `/api/v1/models`. |
+| `get_account` | Saldo kredit, status Unlimited, dan batas pemakaian. |
+| `upload_reference` | Unggah referensi gambar/video/audio dari URL atau data base64. |
+| `generate` | Buat job video/gambar (prompt, parameter, referensi). |
+| `get_job` | Ambil status satu job. |
+| `wait_for_job` | Polling sampai job selesai/gagal. |
+| `generate_speech` | Text-to-speech, mengembalikan URL MP3. |
+| `list_voices` | Daftar suara TTS. |
+| `generate_music` | Buat lagu Suno (original). |
+| `generate_cover` | Buat cover Suno dari audio referensi. |
+| `get_music_status` | Status satu job musik/cover. |
+
+## Claude Code
+
+Tambahkan server dengan header API key:
+
+```bash theme={null}
+claude mcp add --transport http vidgen https://vidgen.id/mcp \
+  --header "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+Atau lewat `.mcp.json` di root proyek:
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "type": "http",
+      "url": "https://vidgen.id/mcp",
+      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+    }
+  }
+}
+```
+
+## Claude Desktop
+
+Claude Desktop memakai server stdio, jadi jembatani lewat `mcp-remote`:
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://vidgen.id/mcp",
+        "--header",
+        "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+      ]
+    }
+  }
+}
+```
+
+## Cursor
+
+Tambahkan ke `~/.cursor/mcp.json` (atau `.cursor/mcp.json`):
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "url": "https://vidgen.id/mcp",
+      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+    }
+  }
+}
+```
+
+## ChatGPT
+
+Di ChatGPT (Connectors / Developer mode), tambahkan **custom connector**:
+
+- **Server URL**: `https://vidgen.id/mcp`
+- **Authentication**: kirim header `Authorization: Bearer vg_...` (atau `x-api-key`).
+
+<Warning>
+  Ketersediaan opsi header pada konektor ChatGPT bergantung pada paket & versi. Bila konektormu hanya mendukung OAuth, gunakan klien MCP yang mendukung header (Claude Code, Cursor, `mcp-remote`) atau panggil REST API langsung.
+</Warning>
+
+## Contoh pemakaian
+
+Setelah tersambung, kamu bisa meminta asisten hal seperti:
+
+- *"Tampilkan katalog model video yang aktif, lalu generate video 15 detik dengan model yang termurah."*
+- *"Unggah gambar ini sebagai referensi, lalu buat video image-to-video 10 detik."*
+- *"Bacakan teks ini dengan suara Indonesia."*
+- *"Buat lagu indie pop berjudul 'Senja di Kota' dari lirik berikut…"*
+- *"Buat cover dari audio ini dengan gaya akustik."*
+
+## Autentikasi & keamanan
+
+- Key dikirim lewat header, **bukan** query string. Wajib HTTPS.
+- Tanpa key yang valid, endpoint membalas `401` dengan tantangan `WWW-Authenticate`.
+- Berbeda dari REST API, endpoint MCP memasang header CORS agar klien berbasis web bisa menjangkaunya; otorisasinya tetap memakai API key.
+- Karena MCP hanya lapisan tipis di atas REST API, aturan kredit, batas konkurensi, dan kuota harian [tetap berlaku](/concepts/concurrency-limits).

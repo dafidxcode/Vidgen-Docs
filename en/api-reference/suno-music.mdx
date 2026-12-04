@@ -1,0 +1,195 @@
+---
+title: "Suno music"
+description: "Create songs with Suno through your API key: one job per song, credits charged at creation, result polled by jobId. Includes custom/simple modes and style parameters."
+keywords: ["POST /api/v1/suno-music", "suno", "generate music", "text to music", "AI song"]
+api: 'POST /api/v1/suno-music'
+---
+
+Create one Suno song from a prompt/style/lyrics. Like `/api/v1/generate`, credits are charged at creation and the result is asynchronous — the response is a `jobId` to poll.
+
+<Info>
+  Active music model: `suno-v6` (`modes`: `custom`, `simple`; `versions`: `V6`, `V6 Wild`). Get the list from [`GET /api/v1/models`](/en/api-reference/models) (`audio` basket). To make a cover from audio, see [Suno cover](/en/api-reference/suno-cover).
+</Info>
+
+### Authorizations
+
+<ParamField path="Authorization" type="string" required>
+  API key formatted as `Bearer vg_...`. You can also use the `x-api-key` header.
+</ParamField>
+
+### Request body
+
+<ParamField body="model" type="string" required>
+  Audio model id from the catalog, e.g. `suno-v6`. Non-original models (e.g. cover) are rejected here.
+</ParamField>
+
+<ParamField body="version" type="string" required>
+  Engine variant from `capabilities.versions`, e.g. `V6` or `V6 Wild`.
+</ParamField>
+
+<ParamField body="mode" type="string" default="custom">
+  Writing mode: `custom` (title + style + lyrics/instrumental) or `simple` (a single prompt line in `lyrics`). Models that do not list `simple` always use `custom`.
+</ParamField>
+
+<ParamField body="title" type="string">
+  Song title. **Required** in `custom` mode, up to 80 characters.
+</ParamField>
+
+<ParamField body="style" type="string">
+  Musical style description. **Required** in `custom` mode, up to 1,000 characters.
+</ParamField>
+
+<ParamField body="lyrics" type="string">
+  Song lyrics (max 50,000 characters). In `simple` mode, holds a single prompt line. Not used when `instrumental` is `true`.
+</ParamField>
+
+<ParamField body="instrumental" type="boolean" default="false">
+  No vocals. When `true`, lyrics are not required.
+</ParamField>
+
+<ParamField body="vocalGender" type="string" default="Auto">
+  `Auto`, `Female`, or `Male`.
+</ParamField>
+
+<ParamField body="audioWeight" type="number" default="0.5">
+  Weight of similarity to the reference audio, `0..1`.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL theme={null}
+curl -X POST https://vidgen.id/api/v1/suno-music \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "suno-v6",
+    "version": "V6",
+    "mode": "custom",
+    "title": "City Dusk",
+    "style": "acoustic indie pop, soft guitar, male vocals",
+    "lyrics": "[verse]\nCity lights glow slowly..."
+  }'
+```
+
+```js Node.js theme={null}
+const res = await fetch("https://vidgen.id/api/v1/suno-music", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.VIDGEN_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    model: "suno-v6",
+    version: "V6",
+    mode: "custom",
+    title: "City Dusk",
+    style: "acoustic indie pop, soft guitar, male vocals",
+    lyrics: "[verse]\nCity lights glow slowly...",
+  }),
+});
+
+const { job } = await res.json();
+console.log(job.id);
+```
+
+</RequestExample>
+
+### Responses
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the job is created.
+</ResponseField>
+
+<ResponseField name="job" type="object" required>
+  <Expandable title="job contents" defaultOpen>
+    <ResponseField name="id" type="string" required>
+      Job id for polling.
+    </ResponseField>
+    <ResponseField name="status" type="string" required>
+      `processing` when newly created.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      `music` on this endpoint.
+    </ResponseField>
+    <ResponseField name="model" type="string">
+      The model id used.
+    </ResponseField>
+    <ResponseField name="creditsCharged" type="number" required>
+      Credits charged (follows the model's `creditsDefault`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseField name="poll" type="string">
+  Full path to check this job's status.
+</ResponseField>
+
+<ResponseExample>
+
+```json 202 theme={null}
+{
+  "success": true,
+  "job": {
+    "id": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
+    "status": "processing",
+    "kind": "music",
+    "model": "suno-v6",
+    "modelLabel": "Suno Music",
+    "creditsCharged": 3
+  },
+  "poll": "/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
+  "jobLogged": true
+}
+```
+
+```json 400 — variant unavailable theme={null}
+{ "error": "Varian model tidak tersedia.", "code": "validation", "field": "version" }
+```
+
+```json 402 — not enough credits theme={null}
+{ "error": "Kredit tidak cukup. Suno Music membutuhkan 3 kredit.", "code": "insufficient_credits", "required": 3 }
+```
+
+</ResponseExample>
+
+## Status / history
+
+<Info>
+  `GET /api/v1/suno-music` with `?jobId=...` returns one job; without `jobId` it returns recent audio history. The job status is refreshed from the music engine on each call, so polling this endpoint is enough.
+</Info>
+
+```bash cURL theme={null}
+curl "https://vidgen.id/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 — done theme={null}
+{
+  "success": true,
+  "job": {
+    "id": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b",
+    "status": "succeeded",
+    "category": "Audio",
+    "model": "suno-v6",
+    "result": {
+      "url": "https://vidgen.id/api/media/vidgen_audio_clip1_1762261900.mp3",
+      "audio_urls": ["https://vidgen.id/api/media/vidgen_audio_clip1_1762261900.mp3"]
+    }
+  }
+}
+```
+
+Possible statuses: `queued`, `processing`, `succeeded`, `failed`, `cancelled`. When `failed`, `error_message` holds a safe, readable message; credits are refunded automatically.
+
+## Cancel & refund
+
+```bash cURL theme={null}
+curl -X DELETE "https://vidgen.id/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 theme={null}
+{ "success": true, "refunded": true }
+```
+
+Cancellation only applies to `processing`/`queued` jobs; credits are fully refunded with an idempotent reference so a refund can never double.

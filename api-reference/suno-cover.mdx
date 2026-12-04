@@ -1,0 +1,162 @@
+---
+title: "Cover Suno"
+description: "Buat cover lagu dari audio referensi lewat API key. Wajib menyertakan audioUrl, title, dan style. Hasilnya dipolling lewat jobId."
+keywords: ["POST /api/v1/suno-cover", "suno cover", "cover lagu", "audio to song"]
+api: 'POST /api/v1/suno-cover'
+---
+
+Membuat cover lagu dari sebuah audio referensi. Sama seperti [Musik Suno](/api-reference/suno-music), tetapi **wajib** menyertakan `audioUrl` — audio sumber yang akan di-cover.
+
+<Info>
+  Model cover aktif: `suno-cover-v6` (`modes`: `cover`; `versions`: `V6`, `V6 Wild`). Ambil dari [`GET /api/v1/models`](/api-reference/models) (keranjang `audio`).
+</Info>
+
+### Authorizations
+
+<ParamField path="Authorization" type="string" required>
+  API key berformat `Bearer vg_...`. Bisa juga memakai header `x-api-key`.
+</ParamField>
+
+### Request body
+
+<ParamField body="model" type="string" required>
+  Id model cover dari katalog, mis. `suno-cover-v6`. Model original ditolak di sini.
+</ParamField>
+
+<ParamField body="version" type="string" required>
+  Varian mesin dari `capabilities.versions`, mis. `V6` atau `V6 Wild`.
+</ParamField>
+
+<ParamField body="audioUrl" type="string" required>
+  URL audio sumber yang akan di-cover. Boleh URL publik, atau hasil [`POST /api/v1/upload`](/api-reference/upload).
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Judul lagu, maksimum 80 karakter.
+</ParamField>
+
+<ParamField body="style" type="string" required>
+  Deskripsi gaya musik, maksimum 1.000 karakter.
+</ParamField>
+
+<ParamField body="lyrics" type="string">
+  Lirik opsional (maks 50.000 karakter). Bila dikosongkan, mesin menurunkan lirik dari audio sumber.
+</ParamField>
+
+<ParamField body="instrumental" type="boolean" default="false">
+  Tanpa vokal.
+</ParamField>
+
+<ParamField body="vocalGender" type="string" default="Auto">
+  `Auto`, `Female`, atau `Male`.
+</ParamField>
+
+<ParamField body="audioWeight" type="number" default="0.5">
+  Bobot kemiripan terhadap audio referensi, `0..1`. Makin tinggi makin mirip aslinya.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL theme={null}
+curl -X POST https://vidgen.id/api/v1/suno-cover \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "suno-cover-v6",
+    "version": "V6",
+    "audioUrl": "https://vidgen.id/api/media/ref_api_1762261900_lagu.mp3",
+    "title": "Senja di Kota (Cover)",
+    "style": "akustik, gitar lembut, vokal wanita",
+    "audioWeight": 0.6
+  }'
+```
+
+```js Node.js theme={null}
+const res = await fetch("https://vidgen.id/api/v1/suno-cover", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.VIDGEN_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    model: "suno-cover-v6",
+    version: "V6",
+    audioUrl: sourceAudioUrl,
+    title: "Senja di Kota (Cover)",
+    style: "akustik, gitar lembut, vokal wanita",
+    audioWeight: 0.6,
+  }),
+});
+
+const { job } = await res.json();
+console.log(job.id);
+```
+
+</RequestExample>
+
+### Responses
+
+<ResponseField name="success" type="boolean" required>
+  `true` saat job dibuat.
+</ResponseField>
+
+<ResponseField name="job" type="object" required>
+  <Expandable title="isi job" defaultOpen>
+    <ResponseField name="id" type="string" required>
+      Id job untuk polling.
+    </ResponseField>
+    <ResponseField name="status" type="string" required>
+      `processing` saat baru dibuat.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      `cover` pada endpoint ini.
+    </ResponseField>
+    <ResponseField name="creditsCharged" type="number" required>
+      Kredit yang dipotong (mengikuti `creditsDefault` model cover).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseExample>
+
+```json 202 theme={null}
+{
+  "success": true,
+  "job": {
+    "id": "1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f",
+    "status": "processing",
+    "kind": "cover",
+    "model": "suno-cover-v6",
+    "modelLabel": "Suno Cover",
+    "creditsCharged": 4
+  },
+  "poll": "/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f",
+  "jobLogged": true
+}
+```
+
+```json 400 — audio referensi wajib theme={null}
+{ "error": "Audio reference is required", "code": "validation", "field": "audio_reference" }
+```
+
+</ResponseExample>
+
+## Ambil status / riwayat
+
+```bash cURL theme={null}
+curl "https://vidgen.id/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+Tanpa `jobId`, endpoint ini mengembalikan riwayat audio terbaru akun. Bentuk balasan dan status sama dengan [Musik Suno](/api-reference/suno-music).
+
+## Batalkan & refund
+
+```bash cURL theme={null}
+curl -X DELETE "https://vidgen.id/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 theme={null}
+{ "success": true, "refunded": true }
+```

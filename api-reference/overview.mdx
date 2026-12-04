@@ -4,7 +4,7 @@ description: "Lima endpoint Vidgen API, bentuk error standar, dan hal-hal yang k
 keywords: ["api reference", "endpoint vidgen", "format error"]
 ---
 
-Vidgen API punya lima endpoint. Semuanya memakai origin yang sama, autentikasi yang sama, dan bentuk error yang sama.
+Vidgen API punya beberapa endpoint. Semuanya memakai origin, autentikasi, dan bentuk error yang sama.
 
 | Method | Path | Auth | Balas |
 | --- | --- | --- | --- |
@@ -13,6 +13,13 @@ Vidgen API punya lima endpoint. Semuanya memakai origin yang sama, autentikasi y
 | `POST` | [`/api/v1/upload`](/api-reference/upload) | API key | `200` objek aset |
 | `GET` | [`/api/v1/models`](/api-reference/models) | publik | `200` |
 | `GET` | [`/api/v1/user/credits`](/api-reference/credits) | API key | `200` |
+| `POST` | [`/api/v1/tts`](/api-reference/tts) | API key | `200` URL audio |
+| `GET` | [`/api/v1/tts/voices`](/api-reference/tts) | API key | `200` daftar suara |
+| `POST` | [`/api/v1/suno-music`](/api-reference/suno-music) | API key | `202` job baru |
+| `GET`/`DELETE` | [`/api/v1/suno-music`](/api-reference/suno-music) | API key | `200` status / refund |
+| `POST` | [`/api/v1/suno-cover`](/api-reference/suno-cover) | API key | `202` job baru |
+| `GET`/`DELETE` | [`/api/v1/suno-cover`](/api-reference/suno-cover) | API key | `200` status / refund |
+| `POST` | [`/mcp`](/guides/mcp) | API key (MCP) | Streamable HTTP |
 
 ## Konvensi
 
@@ -71,5 +78,8 @@ Terdapat spec OpenAPI 3.1 di repositori dokumentasi (`/openapi.json`) sebagai ar
   </Card>
   <Card title="Baca saldo" icon="coins" href="/api-reference/credits">
     Kredit, masa Unlimited, dan sisa kuota hari ini.
+  </Card>
+  <Card title="Pakai lewat MCP" icon="plug" href="/guides/mcp">
+    Sambungkan ChatGPT, Claude, atau Cursor ke tools Vidgen.
   </Card>
 </Columns>

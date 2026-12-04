@@ -1,0 +1,118 @@
+---
+title: "MCP server"
+description: "Connect ChatGPT, Claude Code/Desktop, or Cursor to Vidgen through MCP: read the model catalog, upload references, generate video/image, text-to-speech, and Suno music from inside the assistant."
+keywords: ["MCP", "Model Context Protocol", "ChatGPT", "Claude", "Cursor", "vidgen.id/mcp", "AI agent"]
+---
+
+Vidgen provides an **MCP server** (Model Context Protocol) so AI assistants can use the Vidgen API directly as *tools*.
+
+- **URL**: `https://vidgen.id/mcp`
+- **Transport**: Streamable HTTP (stateless), with a fallback for 2025-era clients.
+- **Authentication**: the same Vidgen API key as the REST API — `Authorization: Bearer vg_...` (or the `x-api-key` header).
+
+<Info>
+  Need an API key? Create one on the [API key dashboard page](/en/register). Every tool call charges the key owner's credits, so never paste the key somewhere public.
+</Info>
+
+## Available tools
+
+| Tool | Purpose |
+| --- | --- |
+| `list_models` | Active model catalog (video, image, audio) with pricing and reference limits — **real time** from `/api/v1/models`. |
+| `get_account` | Credit balance, Unlimited status, and usage limits. |
+| `upload_reference` | Upload image/video/audio references from a URL or base64 data. |
+| `generate` | Create a video/image job (prompt, parameters, references). |
+| `get_job` | Fetch one job's status. |
+| `wait_for_job` | Poll until the job succeeds or fails. |
+| `generate_speech` | Text-to-speech, returns an MP3 URL. |
+| `list_voices` | TTS voice list. |
+| `generate_music` | Create a Suno song (original). |
+| `generate_cover` | Create a Suno cover from reference audio. |
+| `get_music_status` | Status of a music/cover job. |
+
+## Claude Code
+
+Add the server with an API key header:
+
+```bash theme={null}
+claude mcp add --transport http vidgen https://vidgen.id/mcp \
+  --header "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+Or via `.mcp.json` at the project root:
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "type": "http",
+      "url": "https://vidgen.id/mcp",
+      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+    }
+  }
+}
+```
+
+## Claude Desktop
+
+Claude Desktop uses stdio servers, so bridge it with `mcp-remote`:
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://vidgen.id/mcp",
+        "--header",
+        "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+      ]
+    }
+  }
+}
+```
+
+## Cursor
+
+Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json`):
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "url": "https://vidgen.id/mcp",
+      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+    }
+  }
+}
+```
+
+## ChatGPT
+
+In ChatGPT (Connectors / Developer mode), add a **custom connector**:
+
+- **Server URL**: `https://vidgen.id/mcp`
+- **Authentication**: send the `Authorization: Bearer vg_...` header (or `x-api-key`).
+
+<Warning>
+  Header support for ChatGPT connectors depends on your plan and version. If your connector only supports OAuth, use an MCP client that supports headers (Claude Code, Cursor, `mcp-remote`) or call the REST API directly.
+</Warning>
+
+## Usage examples
+
+Once connected, you can ask the assistant things like:
+
+- *"List the active video models, then generate a 15-second video with the cheapest one."*
+- *"Upload this image as a reference, then make a 10-second image-to-video clip."*
+- *"Read this text aloud in English."*
+- *"Create an indie pop song titled 'City Dusk' from the following lyrics…"*
+- *"Make a cover of this audio in an acoustic style."*
+
+## Auth & security
+
+- The key is sent via headers, **never** in the query string. HTTPS is required.
+- Without a valid key, the endpoint replies `401` with a `WWW-Authenticate` challenge.
+- Unlike the REST API, the MCP endpoint sets CORS headers so web-based clients can reach it; authorization still uses the API key.
+- Because MCP is a thin layer over the REST API, credit rules, concurrency limits, and daily quotas [still apply](/en/concepts/concurrency-limits).

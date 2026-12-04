@@ -3,7 +3,7 @@
   "info": {
     "title": "Vidgen API",
     "version": "1.0.0",
-    "description": "Generate video dan gambar AI lewat satu API key. Kontrak resmi dijelaskan di halaman dokumentasi Vidgen; spec ini adalah artefak bantu untuk menghasilkan klien."
+    "description": "Generate video, gambar, dan audio (TTS + Suno) lewat satu API key. Kontrak resmi dijelaskan di halaman dokumentasi Vidgen; spec ini adalah artefak bantu untuk menghasilkan klien."
   },
   "servers": [
     {
@@ -35,18 +35,28 @@
     {
       "name": "Account",
       "description": "Saldo dan batas pemakaian."
+    },
+    {
+      "name": "Audio",
+      "description": "Sintesis suara (TTS) dan musik Suno."
     }
   ],
   "paths": {
     "/api/v1/generate": {
       "post": {
-        "tags": ["Generate"],
+        "tags": [
+          "Generate"
+        ],
         "operationId": "createGenerationJob",
         "summary": "Buat job generate",
         "description": "Memotong kredit di awal dan membalas `202` sebelum hasil jadi. Polling `GET /api/v1/jobs/{id}` untuk mendapat media.",
         "security": [
-          { "bearerAuth": [] },
-          { "apiKeyHeader": [] }
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
         ],
         "requestBody": {
           "required": true,
@@ -61,7 +71,11 @@
                   "value": {
                     "model": "muse-video",
                     "prompt": "secangkir kopi di meja kayu, cahaya pagi, kamera dolly perlahan ke kanan",
-                    "parameters": { "duration": "20", "ratio": "16:9", "resolution": "720p" },
+                    "parameters": {
+                      "duration": "20",
+                      "ratio": "16:9",
+                      "resolution": "720p"
+                    },
                     "idempotencyKey": "order-4711-a39f2c7b"
                   }
                 },
@@ -79,7 +93,10 @@
                         "filename": "ref_api_1762261900_karakter.png"
                       }
                     ],
-                    "parameters": { "duration": "5", "resolution": "480p" }
+                    "parameters": {
+                      "duration": "5",
+                      "resolution": "480p"
+                    }
                   }
                 },
                 "model-unlimited": {
@@ -87,7 +104,11 @@
                   "value": {
                     "model": "gemini-omni-1.2-unlimited",
                     "prompt": "kucing oranye melompat dari meja kayu, kamera statis",
-                    "parameters": { "duration": "15", "ratio": "16:9", "resolution": "1080p" }
+                    "parameters": {
+                      "duration": "15",
+                      "ratio": "16:9",
+                      "resolution": "1080p"
+                    }
                   }
                 },
                 "motion-control": {
@@ -96,8 +117,14 @@
                     "model": "vg-motion",
                     "prompt": "",
                     "references": [
-                      { "id": "ref_api_1762261900_gerakan.mp4", "type": "video" },
-                      { "id": "ref_api_1762261901_karakter.png", "type": "image" }
+                      {
+                        "id": "ref_api_1762261900_gerakan.mp4",
+                        "type": "video"
+                      },
+                      {
+                        "id": "ref_api_1762261901_karakter.png",
+                        "type": "image"
+                      }
                     ]
                   }
                 }
@@ -106,52 +133,90 @@
           }
         },
         "responses": {
-          "202": {
-            "description": "Job baru masuk antrean.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": ["success", "job"],
-                  "properties": {
-                    "success": { "type": "boolean", "const": true },
-                    "job": { "$ref": "#/components/schemas/JobSummary" },
-                    "queue": { "$ref": "#/components/schemas/QueueInfo" }
-                  }
-                }
-              }
-            }
-          },
           "200": {
             "description": "`idempotencyKey` sudah pernah dipakai; job lama dikembalikan apa adanya.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "job", "idempotent"],
+                  "required": [
+                    "success",
+                    "job",
+                    "idempotent"
+                  ],
                   "properties": {
-                    "success": { "type": "boolean", "const": true },
-                    "job": { "$ref": "#/components/schemas/JobSummary" },
-                    "queue": { "$ref": "#/components/schemas/QueueInfo" },
-                    "idempotent": { "type": "boolean", "const": true }
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "job": {
+                      "$ref": "#/components/schemas/JobSummary"
+                    },
+                    "queue": {
+                      "$ref": "#/components/schemas/QueueInfo"
+                    },
+                    "idempotent": {
+                      "type": "boolean",
+                      "const": true
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/ValidationError" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "202": {
+            "description": "Job baru masuk antrean.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "job"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "job": {
+                      "$ref": "#/components/schemas/JobSummary"
+                    },
+                    "queue": {
+                      "$ref": "#/components/schemas/QueueInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "402": {
             "description": "Kredit tidak mencukupi. Tidak ada job yang dibuat.",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["error", "requiredCredits", "currentCredits"],
+                  "required": [
+                    "error",
+                    "requiredCredits",
+                    "currentCredits"
+                  ],
                   "properties": {
-                    "error": { "type": "string" },
-                    "requiredCredits": { "type": "number" },
-                    "currentCredits": { "type": "number" }
+                    "error": {
+                      "type": "string"
+                    },
+                    "requiredCredits": {
+                      "type": "number"
+                    },
+                    "currentCredits": {
+                      "type": "number"
+                    }
                   }
                 }
               }
@@ -163,11 +228,22 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["error", "code"],
+                  "required": [
+                    "error",
+                    "code"
+                  ],
                   "properties": {
-                    "error": { "type": "string" },
-                    "code": { "type": "string", "const": "unlimited_required" },
-                    "model": { "type": "string", "description": "Id model yang diminta." }
+                    "error": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string",
+                      "const": "unlimited_required"
+                    },
+                    "model": {
+                      "type": "string",
+                      "description": "Id model yang diminta."
+                    }
                   }
                 }
               }
@@ -177,7 +253,9 @@
             "description": "Model dikenal tetapi sedang dinonaktifkan.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
@@ -187,32 +265,54 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["error"],
+                  "required": [
+                    "error"
+                  ],
                   "properties": {
-                    "error": { "type": "string" },
-                    "maxConcurrent": { "type": "number" },
-                    "activeJobs": { "type": "number" },
-                    "dailyLimitReached": { "type": "boolean" },
-                    "dailyVideosUsed": { "type": "number" },
-                    "resetsAt": { "type": "string" }
+                    "error": {
+                      "type": "string"
+                    },
+                    "maxConcurrent": {
+                      "type": "number"
+                    },
+                    "activeJobs": {
+                      "type": "number"
+                    },
+                    "dailyLimitReached": {
+                      "type": "boolean"
+                    },
+                    "dailyVideosUsed": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "string"
+                    }
                   }
                 }
               }
             }
           },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
         }
       }
     },
     "/api/v1/jobs/{id}": {
       "get": {
-        "tags": ["Generate"],
+        "tags": [
+          "Generate"
+        ],
         "operationId": "getGenerationJob",
         "summary": "Ambil status job",
         "description": "Baca kondisi terbaru sebuah job. Hanya pemiliknya yang bisa membacanya.",
         "security": [
-          { "bearerAuth": [] },
-          { "apiKeyHeader": [] }
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
         ],
         "parameters": [
           {
@@ -220,7 +320,9 @@
             "in": "path",
             "required": true,
             "description": "`job.id` dari respons generate.",
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "example": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b"
           }
         ],
@@ -231,10 +333,18 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "job"],
+                  "required": [
+                    "success",
+                    "job"
+                  ],
                   "properties": {
-                    "success": { "type": "boolean", "const": true },
-                    "job": { "$ref": "#/components/schemas/JobDetail" }
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "job": {
+                      "$ref": "#/components/schemas/JobDetail"
+                    }
                   }
                 }
               }
@@ -244,16 +354,22 @@
             "description": "Id job kosong.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "403": {
             "description": "Job bukan milik akun pemakai key ini.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
@@ -261,7 +377,9 @@
             "description": "Job tidak ditemukan.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -270,13 +388,19 @@
     },
     "/api/v1/upload": {
       "post": {
-        "tags": ["Media"],
+        "tags": [
+          "Media"
+        ],
         "operationId": "uploadReferenceAsset",
         "summary": "Unggah media referensi",
         "description": "Menyimpan satu berkas gambar/video/audio dan mengembalikan objek aset untuk field `references`. Maksimal 100 MB, 60 berkas per jam.",
         "security": [
-          { "bearerAuth": [] },
-          { "apiKeyHeader": [] }
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
         ],
         "requestBody": {
           "required": true,
@@ -284,7 +408,9 @@
             "multipart/form-data": {
               "schema": {
                 "type": "object",
-                "required": ["file"],
+                "required": [
+                  "file"
+                ],
                 "properties": {
                   "file": {
                     "type": "string",
@@ -308,22 +434,36 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "asset"],
+                  "required": [
+                    "success",
+                    "asset"
+                  ],
                   "properties": {
-                    "success": { "type": "boolean", "const": true },
-                    "asset": { "$ref": "#/components/schemas/Asset" }
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "asset": {
+                      "$ref": "#/components/schemas/Asset"
+                    }
                   }
                 }
               }
             }
           },
-          "400": { "$ref": "#/components/responses/ValidationError" },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
           "413": {
             "description": "Berkas melebihi 100 MB.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           },
@@ -332,12 +472,16 @@
             "headers": {
               "Retry-After": {
                 "description": "Detik sebelum percobaan berikutnya.",
-                "schema": { "type": "integer" }
+                "schema": {
+                  "type": "integer"
+                }
               }
             },
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -346,7 +490,9 @@
     },
     "/api/v1/models": {
       "get": {
-        "tags": ["Catalog"],
+        "tags": [
+          "Catalog"
+        ],
         "operationId": "listModels",
         "summary": "Daftar model aktif",
         "description": "Katalog publik: model aktif, harga kredit, dan kapabilitas yang menentukan parameter valid. Tidak butuh API key.",
@@ -358,24 +504,40 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "models"],
+                  "required": [
+                    "success",
+                    "models"
+                  ],
                   "properties": {
-                    "success": { "type": "boolean", "const": true },
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
                     "models": {
                       "type": "object",
-                      "required": ["video", "image", "audio"],
+                      "required": [
+                        "video",
+                        "image",
+                        "audio"
+                      ],
                       "properties": {
                         "video": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/Model" }
+                          "items": {
+                            "$ref": "#/components/schemas/Model"
+                          }
                         },
                         "image": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/Model" }
+                          "items": {
+                            "$ref": "#/components/schemas/Model"
+                          }
                         },
                         "audio": {
                           "type": "array",
-                          "items": { "$ref": "#/components/schemas/Model" }
+                          "items": {
+                            "$ref": "#/components/schemas/Model"
+                          }
                         }
                       }
                     }
@@ -388,7 +550,9 @@
             "description": "Katalog gagal dimuat.",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/Error" }
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }
@@ -397,13 +561,19 @@
     },
     "/api/v1/user/credits": {
       "get": {
-        "tags": ["Account"],
+        "tags": [
+          "Account"
+        ],
         "operationId": "getAccountCredits",
         "summary": "Saldo dan batas akun",
         "description": "Kredit, status Unlimited, job aktif, dan sisa kuota video harian.",
         "security": [
-          { "bearerAuth": [] },
-          { "apiKeyHeader": [] }
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
         ],
         "responses": {
           "200": {
@@ -412,19 +582,599 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["success", "user", "unlimited", "limits"],
+                  "required": [
+                    "success",
+                    "user",
+                    "unlimited",
+                    "limits"
+                  ],
                   "properties": {
-                    "success": { "type": "boolean", "const": true },
-                    "user": { "$ref": "#/components/schemas/AccountUser" },
-                    "unlimited": { "$ref": "#/components/schemas/UnlimitedStatus" },
-                    "limits": { "$ref": "#/components/schemas/AccountLimits" }
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/AccountUser"
+                    },
+                    "unlimited": {
+                      "$ref": "#/components/schemas/UnlimitedStatus"
+                    },
+                    "limits": {
+                      "$ref": "#/components/schemas/AccountLimits"
+                    }
                   }
                 }
               }
             }
           },
-          "401": { "$ref": "#/components/responses/Unauthorized" },
-          "503": { "$ref": "#/components/responses/ServiceUnavailable" }
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/tts": {
+      "post": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "synthesizeSpeech",
+        "summary": "Sintesis suara (TTS)",
+        "description": "Mengubah teks menjadi audio MP3. Hasil disimpan di server dan dikembalikan sebagai URL.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TtsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audio dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TtsResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Teks kosong atau melebihi 1950 karakter, atau pitch/rate tidak valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Layanan suara tidak merespons.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tts/voices": {
+      "get": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "listTtsVoices",
+        "summary": "Daftar suara TTS",
+        "description": "Suara yang bisa dipilih untuk POST /api/v1/tts. Di-cache 10 menit.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Saring per bahasa."
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Saring per locale, mis. id-ID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar suara.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "count",
+                    "voices"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "voices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TtsVoice"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Daftar suara tidak tersedia.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suno-music": {
+      "post": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "createSunoMusic",
+        "summary": "Buat lagu Suno",
+        "description": "Membuat satu lagu Suno (original). Kredit dipotong saat pembuatan; hasil dipolling lewat jobId.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SunoMusicRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Job dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicCreateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Model/varian tidak valid atau parameter wajib kosong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Kredit tidak cukup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "getSunoMusicJob",
+        "summary": "Status / riwayat job musik",
+        "description": "Dengan `?jobId=` mengembalikan satu job (status disegarkan dari mesin musik); tanpa `jobId` mengembalikan riwayat audio terbaru.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id job untuk polling."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job atau riwayat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "job": {
+                      "$ref": "#/components/schemas/MusicJob"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MusicJob"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "cancelSunoMusicJob",
+        "summary": "Batalkan & refund job musik",
+        "description": "Membatalkan job yang masih berjalan dan mengembalikan kredit penuh.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "refunded"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "refunded": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Job sudah selesai/gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/suno-cover": {
+      "post": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "createSunoCover",
+        "summary": "Buat cover Suno",
+        "description": "Membuat cover lagu dari audio referensi (audioUrl wajib). Kredit dipotong saat pembuatan.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SunoCoverRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Job dibuat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MusicCreateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Model/varian tidak valid atau parameter wajib kosong.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Kredit tidak cukup.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Terlalu banyak permintaan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "getSunoCoverJob",
+        "summary": "Status / riwayat job musik",
+        "description": "Dengan `?jobId=` mengembalikan satu job (status disegarkan dari mesin musik); tanpa `jobId` mengembalikan riwayat audio terbaru.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id job untuk polling."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job atau riwayat.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "job": {
+                      "$ref": "#/components/schemas/MusicJob"
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MusicJob"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Audio"
+        ],
+        "operationId": "cancelSunoCoverJob",
+        "summary": "Batalkan & refund job musik",
+        "description": "Membatalkan job yang masih berjalan dan mengembalikan kredit penuh.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "apiKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dibatalkan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "refunded"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "const": true
+                    },
+                    "refunded": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job tidak ditemukan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Job sudah selesai/gagal.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -446,7 +1196,9 @@
     "schemas": {
       "Error": {
         "type": "object",
-        "required": ["error"],
+        "required": [
+          "error"
+        ],
         "properties": {
           "error": {
             "type": "string",
@@ -456,15 +1208,27 @@
       },
       "JobStatus": {
         "type": "string",
-        "enum": ["queued", "dispatching", "processing", "succeeded", "failed"]
+        "enum": [
+          "queued",
+          "dispatching",
+          "processing",
+          "succeeded",
+          "failed"
+        ]
       },
       "MediaCategory": {
         "type": "string",
-        "enum": ["Video", "Image", "Audio"]
+        "enum": [
+          "Video",
+          "Image",
+          "Audio"
+        ]
       },
       "GenerateRequest": {
         "type": "object",
-        "required": ["model"],
+        "required": [
+          "model"
+        ],
         "properties": {
           "model": {
             "type": "string",
@@ -479,22 +1243,62 @@
             "type": "object",
             "description": "Hanya kunci dikenal yang diproses; sisanya diabaikan tanpa error.",
             "properties": {
-              "duration": { "type": "string", "description": "Detik, akhiran `s` boleh. Diabaikan pada motion control. Bila dilewat, dipakai entri pertama `capabilities.durations` dan harga dihitung dari nilai itu." },
-              "resolution": { "type": "string", "description": "Contoh `720p`, `1080p`, `1K`, `2K`, `4K`. Bila dilewat, dipakai entri pertama `capabilities.resolutions`." },
-              "ratio": { "type": "string", "description": "`16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `auto`. Alias: `aspect_ratio`." },
-              "quality": { "type": "string", "enum": ["low", "medium", "high", "xhigh", "max"], "description": "Hanya jika model punya `capabilities.qualities`. Saat ini tidak mengubah harga; harga gambar mengikuti resolusi." },
-              "background": { "type": "string", "description": "Hanya jika model punya `capabilities.backgrounds`." },
-              "output_format": { "type": "string", "description": "Alias: `format`." },
-              "negative_prompt": { "type": "string", "description": "Hanya jika `supportsNegativePrompt`." },
-              "seed": { "type": "string", "description": "Hanya jika `supportsSeed`." },
-              "orientation": { "type": "string", "enum": ["image", "video"], "description": "Khusus mesin motion lama. Model motion yang dijual sekarang memakai `ratio`." }
+              "duration": {
+                "type": "string",
+                "description": "Detik, akhiran `s` boleh. Diabaikan pada motion control. Bila dilewat, dipakai entri pertama `capabilities.durations` dan harga dihitung dari nilai itu."
+              },
+              "resolution": {
+                "type": "string",
+                "description": "Contoh `720p`, `1080p`, `1K`, `2K`, `4K`. Bila dilewat, dipakai entri pertama `capabilities.resolutions`."
+              },
+              "ratio": {
+                "type": "string",
+                "description": "`16:9`, `9:16`, `1:1`, `4:3`, `3:4`, `auto`. Alias: `aspect_ratio`."
+              },
+              "quality": {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ],
+                "description": "Hanya jika model punya `capabilities.qualities`. Saat ini tidak mengubah harga; harga gambar mengikuti resolusi."
+              },
+              "background": {
+                "type": "string",
+                "description": "Hanya jika model punya `capabilities.backgrounds`."
+              },
+              "output_format": {
+                "type": "string",
+                "description": "Alias: `format`."
+              },
+              "negative_prompt": {
+                "type": "string",
+                "description": "Hanya jika `supportsNegativePrompt`."
+              },
+              "seed": {
+                "type": "string",
+                "description": "Hanya jika `supportsSeed`."
+              },
+              "orientation": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "video"
+                ],
+                "description": "Khusus mesin motion lama. Model motion yang dijual sekarang memakai `ratio`."
+              }
             },
             "additionalProperties": true
           },
           "references": {
             "type": "array",
             "description": "Objek aset hasil upload, atau objek berisi `url` publik yang akan diunduh server.",
-            "items": { "$ref": "#/components/schemas/ReferenceInput" }
+            "items": {
+              "$ref": "#/components/schemas/ReferenceInput"
+            }
           },
           "idempotencyKey": {
             "type": "string",
@@ -506,172 +1310,780 @@
       "ReferenceInput": {
         "type": "object",
         "properties": {
-          "id": { "type": "string", "description": "Id aset dari `POST /api/v1/upload`." },
-          "url": { "type": "string", "description": "Lokasi aset, atau URL publik yang akan diunduh." },
-          "file_url": { "type": "string" },
-          "type": { "type": "string", "enum": ["image", "video", "audio"] },
-          "filename": { "type": "string", "description": "Nama berkas di penyimpanan server." }
+          "id": {
+            "type": "string",
+            "description": "Id aset dari `POST /api/v1/upload`."
+          },
+          "url": {
+            "type": "string",
+            "description": "Lokasi aset, atau URL publik yang akan diunduh."
+          },
+          "file_url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "audio"
+            ]
+          },
+          "filename": {
+            "type": "string",
+            "description": "Nama berkas di penyimpanan server."
+          }
         }
       },
       "Asset": {
         "type": "object",
-        "required": ["id", "url", "type", "filename"],
+        "required": [
+          "id",
+          "url",
+          "type",
+          "filename"
+        ],
         "properties": {
-          "id": { "type": "string", "example": "ref_api_1762261900_gerakan.mp4" },
-          "url": { "type": "string", "example": "/api/media/ref_api_1762261900_gerakan.mp4" },
-          "file_url": { "type": "string" },
-          "type": { "type": "string", "enum": ["image", "video", "audio"] },
-          "filename": { "type": "string", "description": "Nama di penyimpanan server, bukan nama yang dikirim." },
-          "duration": { "type": "number", "description": "Detik untuk video/audio; kunci tidak ada bila panjang tidak terdeteksi." },
-          "width": { "type": "number" },
-          "height": { "type": "number" }
+          "id": {
+            "type": "string",
+            "example": "ref_api_1762261900_gerakan.mp4"
+          },
+          "url": {
+            "type": "string",
+            "example": "/api/media/ref_api_1762261900_gerakan.mp4"
+          },
+          "file_url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "audio"
+            ]
+          },
+          "filename": {
+            "type": "string",
+            "description": "Nama di penyimpanan server, bukan nama yang dikirim."
+          },
+          "duration": {
+            "type": "number",
+            "description": "Detik untuk video/audio; kunci tidak ada bila panjang tidak terdeteksi."
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
         }
       },
       "JobSummary": {
         "type": "object",
-        "required": ["id", "status", "model", "creditsCharged"],
+        "required": [
+          "id",
+          "status",
+          "model",
+          "creditsCharged"
+        ],
         "properties": {
-          "id": { "type": "string", "example": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" },
-          "status": { "$ref": "#/components/schemas/JobStatus" },
-          "model": { "type": "string" },
-          "category": { "$ref": "#/components/schemas/MediaCategory" },
-          "prompt": { "type": "string" },
+          "id": {
+            "type": "string",
+            "example": "9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "model": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MediaCategory"
+          },
+          "prompt": {
+            "type": "string"
+          },
           "result": {
             "oneOf": [
-              { "$ref": "#/components/schemas/JobResult" },
-              { "type": "null" }
+              {
+                "$ref": "#/components/schemas/JobResult"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
-          "creditsCharged": { "type": "number", "description": "0 bila kuota Unlimited yang membiayai atau job gagal." },
-          "createdAt": { "type": "string", "format": "date-time" }
+          "creditsCharged": {
+            "type": "number",
+            "description": "0 bila kuota Unlimited yang membiayai atau job gagal."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       },
       "JobDetail": {
         "allOf": [
-          { "$ref": "#/components/schemas/JobSummary" },
+          {
+            "$ref": "#/components/schemas/JobSummary"
+          },
           {
             "type": "object",
             "properties": {
               "queuePosition": {
-                "type": ["integer", "null"],
+                "type": [
+                  "integer",
+                  "null"
+                ],
                 "description": "Hanya bernilai saat status `queued`."
               },
               "errorMessage": {
-                "type": ["string", "null"],
+                "type": [
+                  "string",
+                  "null"
+                ],
                 "description": "Penjelasan kegagalan, sudah disaring, berbahasa Inggris."
               },
-              "updatedAt": { "type": "string", "format": "date-time" }
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
             }
           }
         ]
       },
       "JobResult": {
         "type": "object",
-        "required": ["url"],
+        "required": [
+          "url"
+        ],
         "properties": {
-          "url": { "type": "string", "description": "Tautan media pada origin Vidgen. Bisa kedaluwarsa dalam 24 jam." },
-          "duration": { "type": ["number", "null"] },
-          "width": { "type": ["number", "null"] },
-          "height": { "type": ["number", "null"] }
+          "url": {
+            "type": "string",
+            "description": "Tautan media pada origin Vidgen. Bisa kedaluwarsa dalam 24 jam."
+          },
+          "duration": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "width": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "height": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
         }
       },
       "QueueInfo": {
         "type": "object",
         "properties": {
-          "position": { "type": "integer" },
-          "status": { "$ref": "#/components/schemas/JobStatus" }
+          "position": {
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          }
         }
       },
       "Model": {
         "type": "object",
-        "required": ["id", "label", "category", "mode", "creditsDefault", "unlimitedOnly", "capabilities"],
+        "required": [
+          "id",
+          "label",
+          "category",
+          "mode",
+          "creditsDefault",
+          "unlimitedOnly",
+          "capabilities"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "label": { "type": "string" },
-          "category": { "$ref": "#/components/schemas/MediaCategory" },
-          "mode": { "type": "string", "enum": ["video", "image", "audio"] },
-          "creditsDefault": { "type": "number" },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/MediaCategory"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "video",
+              "image",
+              "audio"
+            ]
+          },
+          "creditsDefault": {
+            "type": "number"
+          },
           "unlimitedOnly": {
             "type": "boolean",
             "description": "`true` bila model hanya untuk pemilik paket Unlimited aktif. Jangan menyaring dari `creditsDefault === 0`; pakai flag ini."
           },
-          "badge": { "type": ["string", "null"], "description": "Badge tampilan, mis. `News` atau `18+`; jangan dipakai untuk logika harga." },
+          "badge": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Badge tampilan, mis. `News` atau `18+`; jangan dipakai untuk logika harga."
+          },
           "priceMatrix": {
             "type": "object",
             "description": "Override per kunci: durasi, resolusi, `res:duration`, atau `quality:resolution`.",
-            "additionalProperties": { "type": "number" }
+            "additionalProperties": {
+              "type": "number"
+            }
           },
           "capabilities": {
             "type": "object",
             "properties": {
-              "durations": { "type": "array", "items": { "type": "string" } },
-              "ratios": { "type": "array", "items": { "type": "string" } },
-              "resolutions": { "type": "array", "items": { "type": "string" } },
-              "maxPrompt": { "type": "integer", "description": "Batas panjang prompt untuk model ini." },
-              "maxReferenceImages": { "type": "integer" },
-              "maxReferenceVideos": { "type": "integer" },
-              "maxReferenceAudios": { "type": "integer" },
-              "minReferenceImages": { "type": "integer", "description": "Hanya muncul bila lebih dari 0." },
-              "minReferenceVideos": { "type": "integer", "description": "Hanya muncul bila lebih dari 0." },
-              "minReferenceImagesWithVideo": { "type": "integer" },
-              "maxReferenceImagesWithVideo": { "type": "integer" },
-              "maxReferenceVideoTotalSeconds": { "type": "number" },
-              "maxReferenceVideoTotalSecondsWithOutput": { "type": "number" },
-              "maxReferenceAudioSeconds": { "type": "number" },
-              "audioRequiresVisual": { "type": "boolean" },
-              "transparentMinImages": { "type": "integer" },
-              "transparentMaxImages": { "type": "integer" },
-              "gifT2iOnly": { "type": "boolean" },
-              "fourKT2iOnly": { "type": "boolean" },
-              "maxBatchSize": { "type": "integer", "description": "Jumlah output independen per aksi." },
-              "qualities": { "type": "array", "items": { "type": "string" }, "description": "Hanya pada model yang mendukung `parameters.quality`." },
-              "backgrounds": { "type": "array", "items": { "type": "string" } },
-              "outputFormats": { "type": "array", "items": { "type": "string" } },
-              "supportsNegativePrompt": { "type": "boolean", "description": "Hanya muncul bila `true`." },
-              "supportsSeed": { "type": "boolean", "description": "Hanya muncul bila `true`." },
-              "feature": { "type": "string", "enum": ["motion"], "description": "Hanya model transfer gerakan." },
+              "durations": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "ratios": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "resolutions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "maxPrompt": {
+                "type": "integer",
+                "description": "Batas panjang prompt untuk model ini."
+              },
+              "maxReferenceImages": {
+                "type": "integer"
+              },
+              "maxReferenceVideos": {
+                "type": "integer"
+              },
+              "maxReferenceAudios": {
+                "type": "integer"
+              },
+              "minReferenceImages": {
+                "type": "integer",
+                "description": "Hanya muncul bila lebih dari 0."
+              },
+              "minReferenceVideos": {
+                "type": "integer",
+                "description": "Hanya muncul bila lebih dari 0."
+              },
+              "minReferenceImagesWithVideo": {
+                "type": "integer"
+              },
+              "maxReferenceImagesWithVideo": {
+                "type": "integer"
+              },
+              "maxReferenceVideoTotalSeconds": {
+                "type": "number"
+              },
+              "maxReferenceVideoTotalSecondsWithOutput": {
+                "type": "number"
+              },
+              "maxReferenceAudioSeconds": {
+                "type": "number"
+              },
+              "audioRequiresVisual": {
+                "type": "boolean"
+              },
+              "transparentMinImages": {
+                "type": "integer"
+              },
+              "transparentMaxImages": {
+                "type": "integer"
+              },
+              "gifT2iOnly": {
+                "type": "boolean"
+              },
+              "fourKT2iOnly": {
+                "type": "boolean"
+              },
+              "maxBatchSize": {
+                "type": "integer",
+                "description": "Jumlah output independen per aksi."
+              },
+              "qualities": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Hanya pada model yang mendukung `parameters.quality`."
+              },
+              "backgrounds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "outputFormats": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "supportsNegativePrompt": {
+                "type": "boolean",
+                "description": "Hanya muncul bila `true`."
+              },
+              "supportsSeed": {
+                "type": "boolean",
+                "description": "Hanya muncul bila `true`."
+              },
+              "feature": {
+                "type": "string",
+                "enum": [
+                  "motion"
+                ],
+                "description": "Hanya model transfer gerakan."
+              },
               "motion": {
                 "type": "object",
                 "properties": {
-                  "minDurationSec": { "type": "number" },
-                  "maxDurationSec": { "type": "number" },
-                  "durationFromReference": { "type": "boolean" }
+                  "minDurationSec": {
+                    "type": "number"
+                  },
+                  "maxDurationSec": {
+                    "type": "number"
+                  },
+                  "durationFromReference": {
+                    "type": "boolean"
+                  }
                 }
               },
-              "modes": { "type": "array", "items": { "type": "string" }, "description": "Khusus audio." },
-              "versions": { "type": "array", "items": { "type": "string" }, "description": "Khusus audio." }
+              "modes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Khusus audio."
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Khusus audio."
+              }
             }
           }
         }
       },
       "AccountUser": {
         "type": "object",
-        "required": ["uid", "credits"],
+        "required": [
+          "uid",
+          "credits"
+        ],
         "properties": {
-          "uid": { "type": "string" },
-          "email": { "type": "string" },
-          "credits": { "type": "number", "description": "Bisa pecahan, misal 1.5." }
+          "uid": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "credits": {
+            "type": "number",
+            "description": "Bisa pecahan, misal 1.5."
+          }
         }
       },
       "UnlimitedStatus": {
         "type": "object",
-        "required": ["active"],
+        "required": [
+          "active"
+        ],
         "properties": {
-          "active": { "type": "boolean" },
-          "daysLeft": { "type": "integer" },
-          "expiresAt": { "type": ["string", "null"], "format": "date-time" }
+          "active": {
+            "type": "boolean"
+          },
+          "daysLeft": {
+            "type": "integer"
+          },
+          "expiresAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
         }
       },
       "AccountLimits": {
         "type": "object",
-        "required": ["maxConcurrentJobs", "currentActiveJobs", "dailyVideoLimit"],
+        "required": [
+          "maxConcurrentJobs",
+          "currentActiveJobs",
+          "dailyVideoLimit"
+        ],
         "properties": {
-          "maxConcurrentJobs": { "type": "integer", "example": 2 },
-          "currentActiveJobs": { "type": "integer" },
-          "dailyVideoLimit": { "type": "integer", "example": 50 },
-          "dailyVideosGenerated": { "type": "integer" },
-          "dailyVideosRemaining": { "type": "integer" },
-          "resetsAt": { "type": "string", "example": "00:00 WIB" }
+          "maxConcurrentJobs": {
+            "type": "integer",
+            "example": 2
+          },
+          "currentActiveJobs": {
+            "type": "integer"
+          },
+          "dailyVideoLimit": {
+            "type": "integer",
+            "example": 50
+          },
+          "dailyVideosGenerated": {
+            "type": "integer"
+          },
+          "dailyVideosRemaining": {
+            "type": "integer"
+          },
+          "resetsAt": {
+            "type": "string",
+            "example": "00:00 WIB"
+          }
+        }
+      },
+      "TtsRequest": {
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Teks yang dibacakan.",
+            "maxLength": 1950
+          },
+          "voice": {
+            "type": "string",
+            "description": "Nama suara, mis. id-ID-ArdiNeural."
+          },
+          "voiceIndex": {
+            "type": "integer",
+            "description": "Indeks suara dari daftar voices."
+          },
+          "pitch": {
+            "type": "integer",
+            "description": "Nada -100..100.",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          },
+          "rate": {
+            "type": "integer",
+            "description": "Kecepatan -100..100.",
+            "minimum": -100,
+            "maximum": 100,
+            "default": 0
+          }
+        }
+      },
+      "TtsResult": {
+        "type": "object",
+        "required": [
+          "success",
+          "audio"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "audio": {
+            "type": "object",
+            "required": [
+              "url",
+              "filename",
+              "mime"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "URL publik MP3."
+              },
+              "filename": {
+                "type": "string"
+              },
+              "mime": {
+                "type": "string",
+                "const": "audio/mpeg"
+              },
+              "sizeBytes": {
+                "type": "integer"
+              },
+              "maxTextPerCall": {
+                "type": "integer"
+              }
+            }
+          },
+          "voiceName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "TtsVoice": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "gender": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "locale": {
+            "type": "string"
+          }
+        }
+      },
+      "SunoMusicRequest": {
+        "type": "object",
+        "required": [
+          "model",
+          "version"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Id model audio original.",
+            "example": "suno-v6"
+          },
+          "version": {
+            "type": "string",
+            "description": "Varian dari capabilities.versions.",
+            "example": "V6"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "custom",
+              "simple"
+            ],
+            "default": "custom"
+          },
+          "title": {
+            "type": "string",
+            "description": "Wajib pada mode custom. Maks 80 karakter.",
+            "maxLength": 80
+          },
+          "style": {
+            "type": "string",
+            "description": "Wajib pada mode custom. Maks 1000 karakter.",
+            "maxLength": 1000
+          },
+          "lyrics": {
+            "type": "string",
+            "description": "Lirik, atau prompt pada mode simple. Maks 50000 karakter."
+          },
+          "instrumental": {
+            "type": "boolean",
+            "default": false
+          },
+          "vocalGender": {
+            "type": "string",
+            "enum": [
+              "Auto",
+              "Female",
+              "Male"
+            ],
+            "default": "Auto"
+          },
+          "audioWeight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.5
+          }
+        }
+      },
+      "SunoCoverRequest": {
+        "type": "object",
+        "required": [
+          "model",
+          "version",
+          "audioUrl",
+          "title",
+          "style"
+        ],
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "Id model cover.",
+            "example": "suno-cover-v6"
+          },
+          "version": {
+            "type": "string",
+            "example": "V6"
+          },
+          "audioUrl": {
+            "type": "string",
+            "description": "URL audio sumber yang akan di-cover."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "style": {
+            "type": "string",
+            "maxLength": 1000
+          },
+          "lyrics": {
+            "type": "string"
+          },
+          "instrumental": {
+            "type": "boolean",
+            "default": false
+          },
+          "vocalGender": {
+            "type": "string",
+            "enum": [
+              "Auto",
+              "Female",
+              "Male"
+            ],
+            "default": "Auto"
+          },
+          "audioWeight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.5
+          }
+        }
+      },
+      "MusicCreateResponse": {
+        "type": "object",
+        "required": [
+          "success",
+          "job"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "const": true
+          },
+          "job": {
+            "type": "object",
+            "required": [
+              "id",
+              "status",
+              "creditsCharged"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "example": "processing"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "music",
+                  "cover"
+                ]
+              },
+              "model": {
+                "type": "string"
+              },
+              "modelLabel": {
+                "type": "string"
+              },
+              "creditsCharged": {
+                "type": "number"
+              }
+            }
+          },
+          "poll": {
+            "type": "string"
+          },
+          "jobLogged": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MusicJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "processing",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "result": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "error_message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "credits_charged": {
+            "type": "number"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
         }
       }
     },
@@ -682,10 +2094,19 @@
           "application/json": {
             "schema": {
               "type": "object",
-              "required": ["error"],
+              "required": [
+                "error"
+              ],
               "properties": {
-                "error": { "type": "string" },
-                "fields": { "type": "array", "items": { "type": "string" } }
+                "error": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -695,7 +2116,9 @@
         "description": "Key tidak ada, salah format, atau dicabut. Jangan diulang sebelum kredensial diperbaiki.",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       },
@@ -703,7 +2126,9 @@
         "description": "Pemeliharaan atau layanan internal tidak bisa diakses. Tunda dengan backoff dan pertahankan `idempotencyKey`.",
         "content": {
           "application/json": {
-            "schema": { "$ref": "#/components/schemas/Error" }
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       }

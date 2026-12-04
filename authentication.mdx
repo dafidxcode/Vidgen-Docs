@@ -90,4 +90,8 @@ export const vidgen = axios.create({
 
 `GET /api/v1/models` boleh dipanggil tanpa autentikasi karena hanya berisi katalog publik. Kalau aplikasimu menampilkan harga atau saldo, tetap kirim key.
 
+## Server MCP
+
+Endpoint `https://vidgen.id/mcp` (Model Context Protocol) memakai API key yang sama. Kirim lewat header `Authorization: Bearer vg_...` atau `x-api-key`. Selengkapnya di [MCP server](/guides/mcp).
+
 Lanjut ke [Base URL](/api-base-url).

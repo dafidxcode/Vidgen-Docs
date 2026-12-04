@@ -142,7 +142,8 @@
                   "guides/python",
                   "guides/handling-results",
                   "guides/motion-control",
-                  "guides/upscale"
+                  "guides/upscale",
+                  "guides/mcp"
                 ]
               }
             ]
@@ -165,6 +166,14 @@
               {
                 "group": "Media",
                 "pages": ["api-reference/upload"]
+              },
+              {
+                "group": "Audio",
+                "pages": [
+                  "api-reference/tts",
+                  "api-reference/suno-music",
+                  "api-reference/suno-cover"
+                ]
               },
               {
                 "group": "Katalog & Akun",
@@ -222,7 +231,8 @@
                   "en/guides/python",
                   "en/guides/handling-results",
                   "en/guides/motion-control",
-                  "en/guides/upscale"
+                  "en/guides/upscale",
+                  "en/guides/mcp"
                 ]
               }
             ]
@@ -245,6 +255,14 @@
               {
                 "group": "Media",
                 "pages": ["en/api-reference/upload"]
+              },
+              {
+                "group": "Audio",
+                "pages": [
+                  "en/api-reference/tts",
+                  "en/api-reference/suno-music",
+                  "en/api-reference/suno-cover"
+                ]
               },
               {
                 "group": "Catalog & account",

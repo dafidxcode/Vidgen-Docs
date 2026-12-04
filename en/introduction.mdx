@@ -14,7 +14,9 @@ The Vidgen API is the official HTTP API for the Vidgen generation engine. Everyt
 | Video from an image (`i2v`) | Supported — send a reference image |
 | Motion control / motion transfer | Supported — requires a reference video |
 | Images (text-to-image, image edit) | Fully supported |
-| Audio / music | Only available in the dashboard so far, not yet through an API key |
+| Text-to-speech | Supported — [`POST /api/v1/tts`](/en/api-reference/tts) |
+| Suno music (original & cover) | Supported — [`suno-music`](/en/api-reference/suno-music) / [`suno-cover`](/en/api-reference/suno-cover) |
+| AI assistants (MCP) | Supported — [MCP server](/en/guides/mcp) at `vidgen.id/mcp` |
 | Transcription, watermark removal, face-mask, storyboard | Dashboard only |
 
 The model list can change without notice because the catalog is controlled from the server. Always read the [runtime catalog](/en/api-reference/models) before you show model choices in your product.

@@ -290,7 +290,7 @@ for m in models["video"]:
 
     Watermark sparkle Gemini pada hasil video `gemini-omni-1.2-unlimited` dihapus otomatis sebelum job menjadi `succeeded`: tanpa biaya kredit tambahan, tanpa parameter khusus, dan menambah sekitar 1–3 menit waktu proses (ada satu percobaan ulang bila pembersihan gagal sementara). URL hasil selalu menunjuk ke berkas bersih.
   </Accordion>
-  <Accordion title="Audio muncul di katalog, tapi belum bisa digenerate">
-    Keranjang `audio` diisi `suno-v6` dan `suno-cover-v6`. Pengirimannya melalui API key belum dibuka, jadi tampilkan sebagai "hanya di dashboard". Kunci `modes` dan `versions` diterbitkan untuk kesiapan integrasi, bukan tanda endpoint sudah aktif.
+  <Accordion title="Audio juga bisa digenerate lewat API key">
+    Keranjang `audio` diisi `suno-v6` dan `suno-cover-v6`. Model original dikirim lewat [`POST /api/v1/suno-music`](/api-reference/suno-music); model yang punya `modes: ["cover"]` lewat [`POST /api/v1/suno-cover`](/api-reference/suno-cover) dan **wajib** menyertakan `audioUrl`. Status dan pembatalan dipolling di endpoint yang sama (`?jobId=...`). Kunci `modes` dan `versions` di katalog menentukan endpoint mana yang menerima model itu.
   </Accordion>
 </AccordionGroup>

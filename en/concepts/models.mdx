@@ -10,7 +10,7 @@ Vidgen manages models server-side and they can change at any time. **Do not hard
 curl https://vidgen.id/api/v1/models
 ```
 
-The endpoint is public (no API key) and returns three buckets: `video`, `image`, `audio`. Only models currently on sale appear. This page is a snapshot as of **26 November 2026**; `GET /api/v1/models` remains the source of truth at runtime.
+The endpoint is public (no API key) and returns three buckets: `video`, `image`, `audio`. Only models currently on sale appear. This page is a snapshot as of **4 December 2026**; `GET /api/v1/models` remains the source of truth at runtime.
 
 ## One catalog entry
 
@@ -205,7 +205,7 @@ Sixteen active image models. All accept images only.
 | `suno-v6` | Suno Music | 3 | `custom`, `simple` | `V6`, `V6 Wild` | 1 |
 | `suno-cover-v6` | Suno Cover | 4 | `cover` | `V6`, `V6 Wild` | 1 |
 
-Both also accept up to 9 reference images. Audio generation via API key is not open yet; use the dashboard.
+Both also accept up to 9 reference images. Audio generation via API key is now available: use [Suno music](/en/api-reference/suno-music) for the original model and [Suno cover](/en/api-reference/suno-cover) for the cover model.
 
 ## Motion control models
 

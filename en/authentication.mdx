@@ -90,4 +90,8 @@ export const vidgen = axios.create({
 
 `GET /api/v1/models` may be called without authentication because it only contains the public catalog. If your application shows prices or balances, still send a key.
 
+## MCP server
+
+The `https://vidgen.id/mcp` endpoint (Model Context Protocol) uses the same API key. Send it via the `Authorization: Bearer vg_...` or `x-api-key` header. See [MCP server](/en/guides/mcp) for details.
+
 Continue to [Base URL](/en/api-base-url).

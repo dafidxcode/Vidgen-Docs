@@ -1,0 +1,162 @@
+---
+title: "Suno cover"
+description: "Create a song cover from reference audio through your API key. Requires audioUrl, title, and style. The result is polled by jobId."
+keywords: ["POST /api/v1/suno-cover", "suno cover", "song cover", "audio to song"]
+api: 'POST /api/v1/suno-cover'
+---
+
+Create a song cover from a reference audio. Same as [Suno music](/en/api-reference/suno-music), but you **must** provide `audioUrl` — the source audio to be covered.
+
+<Info>
+  Active cover model: `suno-cover-v6` (`modes`: `cover`; `versions`: `V6`, `V6 Wild`). Get it from [`GET /api/v1/models`](/en/api-reference/models) (`audio` basket).
+</Info>
+
+### Authorizations
+
+<ParamField path="Authorization" type="string" required>
+  API key formatted as `Bearer vg_...`. You can also use the `x-api-key` header.
+</ParamField>
+
+### Request body
+
+<ParamField body="model" type="string" required>
+  Cover model id from the catalog, e.g. `suno-cover-v6`. Original models are rejected here.
+</ParamField>
+
+<ParamField body="version" type="string" required>
+  Engine variant from `capabilities.versions`, e.g. `V6` or `V6 Wild`.
+</ParamField>
+
+<ParamField body="audioUrl" type="string" required>
+  URL of the source audio to cover. Either a public URL or the result of [`POST /api/v1/upload`](/en/api-reference/upload).
+</ParamField>
+
+<ParamField body="title" type="string" required>
+  Song title, up to 80 characters.
+</ParamField>
+
+<ParamField body="style" type="string" required>
+  Musical style description, up to 1,000 characters.
+</ParamField>
+
+<ParamField body="lyrics" type="string">
+  Optional lyrics (max 50,000 characters). If empty, the engine derives lyrics from the source audio.
+</ParamField>
+
+<ParamField body="instrumental" type="boolean" default="false">
+  No vocals.
+</ParamField>
+
+<ParamField body="vocalGender" type="string" default="Auto">
+  `Auto`, `Female`, or `Male`.
+</ParamField>
+
+<ParamField body="audioWeight" type="number" default="0.5">
+  Weight of similarity to the reference audio, `0..1`. Higher means closer to the original.
+</ParamField>
+
+<RequestExample>
+
+```bash cURL theme={null}
+curl -X POST https://vidgen.id/api/v1/suno-cover \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "suno-cover-v6",
+    "version": "V6",
+    "audioUrl": "https://vidgen.id/api/media/ref_api_1762261900_song.mp3",
+    "title": "City Dusk (Cover)",
+    "style": "acoustic, soft guitar, female vocals",
+    "audioWeight": 0.6
+  }'
+```
+
+```js Node.js theme={null}
+const res = await fetch("https://vidgen.id/api/v1/suno-cover", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${process.env.VIDGEN_API_KEY}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({
+    model: "suno-cover-v6",
+    version: "V6",
+    audioUrl: sourceAudioUrl,
+    title: "City Dusk (Cover)",
+    style: "acoustic, soft guitar, female vocals",
+    audioWeight: 0.6,
+  }),
+});
+
+const { job } = await res.json();
+console.log(job.id);
+```
+
+</RequestExample>
+
+### Responses
+
+<ResponseField name="success" type="boolean" required>
+  `true` when the job is created.
+</ResponseField>
+
+<ResponseField name="job" type="object" required>
+  <Expandable title="job contents" defaultOpen>
+    <ResponseField name="id" type="string" required>
+      Job id for polling.
+    </ResponseField>
+    <ResponseField name="status" type="string" required>
+      `processing` when newly created.
+    </ResponseField>
+    <ResponseField name="kind" type="string">
+      `cover` on this endpoint.
+    </ResponseField>
+    <ResponseField name="creditsCharged" type="number" required>
+      Credits charged (follows the cover model's `creditsDefault`).
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<ResponseExample>
+
+```json 202 theme={null}
+{
+  "success": true,
+  "job": {
+    "id": "1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f",
+    "status": "processing",
+    "kind": "cover",
+    "model": "suno-cover-v6",
+    "modelLabel": "Suno Cover",
+    "creditsCharged": 4
+  },
+  "poll": "/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f",
+  "jobLogged": true
+}
+```
+
+```json 400 — reference audio required theme={null}
+{ "error": "Audio reference is required", "code": "validation", "field": "audio_reference" }
+```
+
+</ResponseExample>
+
+## Status / history
+
+```bash cURL theme={null}
+curl "https://vidgen.id/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+Without `jobId`, this endpoint returns the account's recent audio history. The response shape and statuses match [Suno music](/en/api-reference/suno-music).
+
+## Cancel & refund
+
+```bash cURL theme={null}
+curl -X DELETE "https://vidgen.id/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" \
+  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+```
+
+```json 200 theme={null}
+{ "success": true, "refunded": true }
+```
