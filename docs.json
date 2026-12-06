@@ -126,6 +126,17 @@
                 ]
               },
               {
+                "group": "Panduan",
+                "pages": [
+                  "guides/mcp",
+                  "guides/nodejs",
+                  "guides/python",
+                  "guides/handling-results",
+                  "guides/motion-control",
+                  "guides/upscale"
+                ]
+              },
+              {
                 "group": "Konsep",
                 "pages": [
                   "concepts/models",
@@ -133,17 +144,6 @@
                   "concepts/reference-media",
                   "concepts/concurrency-limits",
                   "concepts/idempotency"
-                ]
-              },
-              {
-                "group": "Panduan",
-                "pages": [
-                  "guides/nodejs",
-                  "guides/python",
-                  "guides/handling-results",
-                  "guides/motion-control",
-                  "guides/upscale",
-                  "guides/mcp"
                 ]
               }
             ]
@@ -153,19 +153,13 @@
             "icon": "square-terminal",
             "groups": [
               {
-                "group": "Ikhtisar",
-                "pages": ["api-reference/overview"]
-              },
-              {
-                "group": "Generate",
+                "group": "Endpoint",
                 "pages": [
+                  "api-reference/overview",
                   "api-reference/generate",
-                  "api-reference/get-job"
+                  "api-reference/get-job",
+                  "api-reference/upload"
                 ]
-              },
-              {
-                "group": "Media",
-                "pages": ["api-reference/upload"]
               },
               {
                 "group": "Audio",
@@ -215,6 +209,17 @@
                 ]
               },
               {
+                "group": "Guides",
+                "pages": [
+                  "en/guides/mcp",
+                  "en/guides/nodejs",
+                  "en/guides/python",
+                  "en/guides/handling-results",
+                  "en/guides/motion-control",
+                  "en/guides/upscale"
+                ]
+              },
+              {
                 "group": "Concepts",
                 "pages": [
                   "en/concepts/models",
@@ -222,17 +227,6 @@
                   "en/concepts/reference-media",
                   "en/concepts/concurrency-limits",
                   "en/concepts/idempotency"
-                ]
-              },
-              {
-                "group": "Guides",
-                "pages": [
-                  "en/guides/nodejs",
-                  "en/guides/python",
-                  "en/guides/handling-results",
-                  "en/guides/motion-control",
-                  "en/guides/upscale",
-                  "en/guides/mcp"
                 ]
               }
             ]
@@ -242,19 +236,13 @@
             "icon": "square-terminal",
             "groups": [
               {
-                "group": "Overview",
-                "pages": ["en/api-reference/overview"]
-              },
-              {
-                "group": "Generate",
+                "group": "Endpoint",
                 "pages": [
+                  "en/api-reference/overview",
                   "en/api-reference/generate",
-                  "en/api-reference/get-job"
+                  "en/api-reference/get-job",
+                  "en/api-reference/upload"
                 ]
-              },
-              {
-                "group": "Media",
-                "pages": ["en/api-reference/upload"]
               },
               {
                 "group": "Audio",

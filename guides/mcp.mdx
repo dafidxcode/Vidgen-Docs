@@ -36,7 +36,7 @@ Tambahkan server dengan header API key:
 
 ```bash theme={null}
 claude mcp add --transport http vidgen https://vidgen.id/mcp \
-  --header "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  --header "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 Atau lewat `.mcp.json` di root proyek:
@@ -47,7 +47,7 @@ Atau lewat `.mcp.json` di root proyek:
     "vidgen": {
       "type": "http",
       "url": "https://vidgen.id/mcp",
-      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+      "headers": { "Authorization": "Bearer vg_GANTI_DENGAN_KEY_KAMU" }
     }
   }
 }
@@ -67,7 +67,7 @@ Claude Desktop memakai server stdio, jadi jembatani lewat `mcp-remote`:
         "mcp-remote",
         "https://vidgen.id/mcp",
         "--header",
-        "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+        "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
       ]
     }
   }
@@ -83,7 +83,7 @@ Tambahkan ke `~/.cursor/mcp.json` (atau `.cursor/mcp.json`):
   "mcpServers": {
     "vidgen": {
       "url": "https://vidgen.id/mcp",
-      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+      "headers": { "Authorization": "Bearer vg_GANTI_DENGAN_KEY_KAMU" }
     }
   }
 }
@@ -100,19 +100,6 @@ Di ChatGPT (Connectors / Developer mode), tambahkan **custom connector**:
   Ketersediaan opsi header pada konektor ChatGPT bergantung pada paket & versi. Bila konektormu hanya mendukung OAuth, gunakan klien MCP yang mendukung header (Claude Code, Cursor, `mcp-remote`) atau panggil REST API langsung.
 </Warning>
 
-## Contoh pemakaian
-
-Setelah tersambung, kamu bisa meminta asisten hal seperti:
-
-- *"Tampilkan katalog model video yang aktif, lalu generate video 15 detik dengan model yang termurah."*
-- *"Unggah gambar ini sebagai referensi, lalu buat video image-to-video 10 detik."*
-- *"Bacakan teks ini dengan suara Indonesia."*
-- *"Buat lagu indie pop berjudul 'Senja di Kota' dari lirik berikut…"*
-- *"Buat cover dari audio ini dengan gaya akustik."*
-
-## Autentikasi & keamanan
-
-- Key dikirim lewat header, **bukan** query string. Wajib HTTPS.
-- Tanpa key yang valid, endpoint membalas `401` dengan tantangan `WWW-Authenticate`.
-- Berbeda dari REST API, endpoint MCP memasang header CORS agar klien berbasis web bisa menjangkaunya; otorisasinya tetap memakai API key.
-- Karena MCP hanya lapisan tipis di atas REST API, aturan kredit, batas konkurensi, dan kuota harian [tetap berlaku](/concepts/concurrency-limits).
+<Note>
+  Key selalu dikirim lewat header (bukan query string) dan wajib HTTPS. Karena MCP hanya lapisan tipis di atas REST API, aturan kredit dan batas pemakaian [tetap berlaku](/concepts/concurrency-limits).
+</Note>

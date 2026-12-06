@@ -43,7 +43,7 @@ Ubah teks menjadi audio MP3. Berbeda dengan dashboard yang memutar potongan di p
 
 ```bash cURL theme={null}
 curl -X POST https://vidgen.id/api/v1/tts \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU" \
   -H "Content-Type: application/json" \
   -d '{
     "text": "Selamat pagi, selamat datang di Vidgen.",
@@ -155,7 +155,7 @@ print(res.json()["audio"]["url"])
 
 ```bash cURL theme={null}
 curl "https://vidgen.id/api/v1/tts/voices?language=Indonesian" \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 ```json 200 theme={null}

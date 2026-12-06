@@ -59,7 +59,7 @@ Membuat cover lagu dari sebuah audio referensi. Sama seperti [Musik Suno](/api-r
 
 ```bash cURL theme={null}
 curl -X POST https://vidgen.id/api/v1/suno-cover \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "suno-cover-v6",
@@ -145,7 +145,7 @@ console.log(job.id);
 
 ```bash cURL theme={null}
 curl "https://vidgen.id/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 Tanpa `jobId`, endpoint ini mengembalikan riwayat audio terbaru akun. Bentuk balasan dan status sama dengan [Musik Suno](/api-reference/suno-music).
@@ -154,7 +154,7 @@ Tanpa `jobId`, endpoint ini mengembalikan riwayat audio terbaru akun. Bentuk bal
 
 ```bash cURL theme={null}
 curl -X DELETE "https://vidgen.id/api/v1/suno-cover?jobId=1c2d3e4f-5a6b-7c8d-9e0f-1a2b3c4d5e6f" \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 ```json 200 theme={null}

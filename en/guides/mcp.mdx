@@ -36,7 +36,7 @@ Add the server with an API key header:
 
 ```bash theme={null}
 claude mcp add --transport http vidgen https://vidgen.id/mcp \
-  --header "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  --header "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 Or via `.mcp.json` at the project root:
@@ -47,7 +47,7 @@ Or via `.mcp.json` at the project root:
     "vidgen": {
       "type": "http",
       "url": "https://vidgen.id/mcp",
-      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+      "headers": { "Authorization": "Bearer vg_GANTI_DENGAN_KEY_KAMU" }
     }
   }
 }
@@ -67,7 +67,7 @@ Claude Desktop uses stdio servers, so bridge it with `mcp-remote`:
         "mcp-remote",
         "https://vidgen.id/mcp",
         "--header",
-        "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+        "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
       ]
     }
   }
@@ -83,7 +83,7 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json`):
   "mcpServers": {
     "vidgen": {
       "url": "https://vidgen.id/mcp",
-      "headers": { "Authorization": "Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" }
+      "headers": { "Authorization": "Bearer vg_GANTI_DENGAN_KEY_KAMU" }
     }
   }
 }
@@ -100,19 +100,6 @@ In ChatGPT (Connectors / Developer mode), add a **custom connector**:
   Header support for ChatGPT connectors depends on your plan and version. If your connector only supports OAuth, use an MCP client that supports headers (Claude Code, Cursor, `mcp-remote`) or call the REST API directly.
 </Warning>
 
-## Usage examples
-
-Once connected, you can ask the assistant things like:
-
-- *"List the active video models, then generate a 15-second video with the cheapest one."*
-- *"Upload this image as a reference, then make a 10-second image-to-video clip."*
-- *"Read this text aloud in English."*
-- *"Create an indie pop song titled 'City Dusk' from the following lyrics…"*
-- *"Make a cover of this audio in an acoustic style."*
-
-## Auth & security
-
-- The key is sent via headers, **never** in the query string. HTTPS is required.
-- Without a valid key, the endpoint replies `401` with a `WWW-Authenticate` challenge.
-- Unlike the REST API, the MCP endpoint sets CORS headers so web-based clients can reach it; authorization still uses the API key.
-- Because MCP is a thin layer over the REST API, credit rules, concurrency limits, and daily quotas [still apply](/en/concepts/concurrency-limits).
+<Note>
+  The key is always sent via headers (never the query string) and HTTPS is required. Because MCP is a thin layer over the REST API, credit rules and usage limits [still apply](/en/concepts/concurrency-limits).
+</Note>

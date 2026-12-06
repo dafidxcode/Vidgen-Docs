@@ -59,7 +59,7 @@ Membuat satu lagu Suno dari prompt/gaya/lirik. Mirip `/api/v1/generate`, kredit 
 
 ```bash cURL theme={null}
 curl -X POST https://vidgen.id/api/v1/suno-music \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912" \
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "suno-v6",
@@ -160,7 +160,7 @@ console.log(job.id);
 
 ```bash cURL theme={null}
 curl "https://vidgen.id/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 ```json 200 — selesai theme={null}
@@ -185,7 +185,7 @@ Status yang mungkin: `queued`, `processing`, `succeeded`, `failed`, `cancelled`.
 
 ```bash cURL theme={null}
 curl -X DELETE "https://vidgen.id/api/v1/suno-music?jobId=9f2c1d34-a8b7-4e0f-9a1b-2c3d4e5f6a7b" \
-  -H "Authorization: Bearer vg_4b1a82f3c9d0e1f2a3b4c5d6e7f80912"
+  -H "Authorization: Bearer vg_GANTI_DENGAN_KEY_KAMU"
 ```
 
 ```json 200 theme={null}
