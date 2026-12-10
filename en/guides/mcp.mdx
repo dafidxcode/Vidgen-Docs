@@ -8,7 +8,7 @@ Vidgen provides an **MCP server** (Model Context Protocol) so AI assistants can 
 
 - **URL**: `https://vidgen.id/mcp`
 - **Transport**: Streamable HTTP (stateless), with a fallback for 2025-era clients.
-- **Authentication**: the same Vidgen API key as the REST API — `Authorization: Bearer vg_...` (or the `x-api-key` header).
+- **Authentication**: two ways — **OAuth** for app connectors such as ChatGPT (handled automatically on connect), or a Vidgen **API key** via the `Authorization: Bearer vg_...` / `x-api-key` header for Claude Code, Cursor, and other developer tools.
 
 <Info>
   Need an API key? Create one on the [API key dashboard page](/en/register). Every tool call charges the key owner's credits, so never paste the key somewhere public.
@@ -29,6 +29,10 @@ Vidgen provides an **MCP server** (Model Context Protocol) so AI assistants can 
 | `generate_music` | Create a Suno song (original). |
 | `generate_cover` | Create a Suno cover from reference audio. |
 | `get_music_status` | Status of a music/cover job. |
+
+## Claude (web, mobile & Desktop remote)
+
+In Claude (claude.ai, mobile apps, Cowork, and Claude Desktop as a remote connector) add a **custom connector** with URL `https://vidgen.id/mcp`, then choose **Sign-in method: API key** and **Send as: `Authorization: Bearer`** (paste your Vidgen API key). Remote connectors are called from Anthropic's cloud, so the server must be public HTTPS on port 443.
 
 ## Claude Code
 
@@ -91,14 +95,15 @@ Add to `~/.cursor/mcp.json` (or `.cursor/mcp.json`):
 
 ## ChatGPT
 
-In ChatGPT (Connectors / Developer mode), add a **custom connector**:
+ChatGPT connects through **OAuth** (ChatGPT connectors don't support header/API-key auth). In ChatGPT (Connectors / Developer mode), add a **custom connector**:
 
-- **Server URL**: `https://vidgen.id/mcp`
-- **Authentication**: send the `Authorization: Bearer vg_...` header (or `x-api-key`).
+1. **Server URL**: `https://vidgen.id/mcp`
+2. **Authentication**: **OAuth** — let ChatGPT discover the details.
+3. On connect, ChatGPT opens the Vidgen login page; sign in and click **Allow**. The access token is refreshed automatically.
 
-<Warning>
-  Header support for ChatGPT connectors depends on your plan and version. If your connector only supports OAuth, use an MCP client that supports headers (Claude Code, Cursor, `mcp-remote`) or call the REST API directly.
-</Warning>
+<Info>
+  Vidgen serves standard OAuth metadata: the authorization server at `/.well-known/oauth-authorization-server` and the protected resource at `/.well-known/oauth-protected-resource`. Dynamic Client Registration (DCR) and PKCE (S256) are supported.
+</Info>
 
 <Note>
   The key is always sent via headers (never the query string) and HTTPS is required. Because MCP is a thin layer over the REST API, credit rules and usage limits [still apply](/en/concepts/concurrency-limits).

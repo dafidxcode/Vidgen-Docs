@@ -1,0 +1,64 @@
+---
+title: "MCP authentication"
+description: "Two ways to connect to the Vidgen MCP server: OAuth (for app connectors such as ChatGPT and Muse) or a Vidgen API key (for Claude Code, Cursor, and developer tools). Includes discovery, scopes, and the read-only option."
+keywords: ["MCP OAuth", "vidgen oauth", "MCP API key", "oauth-protected-resource", "read only scope"]
+---
+
+The Vidgen MCP server accepts **two kinds of credentials** at `https://vidgen.id/mcp`. Credentials are sent in the `Authorization` header, e.g. `Authorization: Bearer <credential>`.
+
+| Kind | For whom | Credential |
+| --- | --- | --- |
+| **OAuth 2.1** | App connectors: ChatGPT, Muse (Meta), claude.ai/Desktop remote, Cowork, mobile apps | Access token from the OAuth flow |
+| **API key** | Developer tools: Claude Code, Cursor, VS Code, Windsurf, `mcp-remote` | A `vg_...` key (header `Authorization: Bearer vg_...` or `x-api-key`) |
+
+## OAuth (app connectors)
+
+Clients that only support OAuth (no header field, such as ChatGPT) use the standard OAuth flow. Vidgen serves all discovery metadata:
+
+| Document | URL |
+| --- | --- |
+| Protected Resource Metadata (RFC 9728) | `https://vidgen.id/.well-known/oauth-protected-resource` |
+| Authorization Server Metadata (RFC 8414) | `https://vidgen.id/.well-known/oauth-authorization-server` |
+| OpenID configuration (alias) | `https://vidgen.id/.well-known/openid-configuration` |
+
+Authorization server details:
+
+- **Endpoints**: `/oauth/authorize`, `/oauth/token`, `/oauth/register`
+- **Registration**: Dynamic Client Registration (RFC 7591) — `/oauth/register`
+- **PKCE**: required, `S256`
+- **Grants**: `authorization_code`, `refresh_token`
+- **Tokens**: access token valid for **1 hour**, refresh token for **30 days** (rotated on use)
+
+On connect, the client opens the Vidgen login page; the user signs in and approves access. The access token is issued for that account — so each tool call charges that user's credits, not a shared key owner's.
+
+## Scopes (including read-only)
+
+| Scope | Meaning |
+| --- | --- |
+| `mcp.write` | Full access: read + write tools (generate, upload, TTS, music). |
+| `mcp.read` | **Read-only**: `list_models`, `get_account`, `get_job`, `wait_for_job`, `list_voices`, `get_music_status`. Write tools are rejected. |
+| `mcp` | Full alias (compatibility). |
+
+On the consent page the user can choose **Read only** instead of full access — matching Muse's guidance to offer a read-only option. If a read-only token is used for a write tool, the server returns a clear error (no credits charged).
+
+## API key (developer tools)
+
+Create an API key on the [API key dashboard page](/en/register), then:
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "type": "http",
+      "url": "https://vidgen.id/mcp",
+      "headers": { "Authorization": "Bearer vg_GANTI_DENGAN_KEY_KAMU" }
+    }
+  }
+}
+```
+
+An API key has no scopes — always full access. Never paste the key somewhere public; every call charges the owner's credits.
+
+<Note>
+  Without a valid credential, `/mcp` replies `401` with a `WWW-Authenticate` challenge pointing to the protected resource metadata.
+</Note>

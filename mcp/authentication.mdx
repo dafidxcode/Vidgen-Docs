@@ -1,0 +1,64 @@
+---
+title: "Autentikasi MCP"
+description: "Dua cara menyambung ke MCP server Vidgen: OAuth (untuk konektor aplikasi seperti ChatGPT dan Muse) atau API key Vidgen (untuk Claude Code, Cursor, dan alat pengembang). Termasuk penemuan (discovery), scope, dan opsi hanya-baca."
+keywords: ["MCP OAuth", "vidgen oauth", "MCP API key", "oauth-protected-resource", "read only scope"]
+---
+
+MCP server Vidgen menerima **dua jenis kredensial** di endpoint `https://vidgen.id/mcp`. Kredensial dikirim lewat header `Authorization`, mis. `Authorization: Bearer <kredensial>`.
+
+| Jenis | Untuk siapa | Kredensial |
+| --- | --- | --- |
+| **OAuth 2.1** | Konektor aplikasi: ChatGPT, Muse (Meta), claude.ai/Desktop remote, Cowork, app mobile | Access token hasil alur OAuth |
+| **API key** | Alat pengembang: Claude Code, Cursor, VS Code, Windsurf, `mcp-remote` | Key `vg_...` (header `Authorization: Bearer vg_...` atau `x-api-key`) |
+
+## OAuth (konektor aplikasi)
+
+Klien yang hanya mendukung OAuth (tanpa kolom header, seperti ChatGPT) memakai alur OAuth standar. Vidgen menyediakan seluruh metadata penemuan:
+
+| Dokumen | URL |
+| --- | --- |
+| Protected Resource Metadata (RFC 9728) | `https://vidgen.id/.well-known/oauth-protected-resource` |
+| Authorization Server Metadata (RFC 8414) | `https://vidgen.id/.well-known/oauth-authorization-server` |
+| OpenID configuration (alias) | `https://vidgen.id/.well-known/openid-configuration` |
+
+Detail authorization server:
+
+- **Endpoint**: `/oauth/authorize`, `/oauth/token`, `/oauth/register`
+- **Registration**: Dynamic Client Registration (RFC 7591) — `/oauth/register`
+- **PKCE**: wajib, `S256`
+- **Grant**: `authorization_code`, `refresh_token`
+- **Token**: access token berlaku **1 jam**, refresh token **30 hari** (di-rotasi saat dipakai)
+
+Saat connect, klien membuka halaman login Vidgen, pengguna masuk dan menyetujui akses. Access token diterbitkan untuk akun pengguna itu — jadi setiap pemanggilan tool memotong kredit akun tersebut, bukan kredit pemilik kunci bersama.
+
+## Scope (termasuk hanya-baca)
+
+| Scope | Arti |
+| --- | --- |
+| `mcp.write` | Akses penuh: baca + tool tulis (generate, unggah, TTS, musik). |
+| `mcp.read` | **Hanya baca**: `list_models`, `get_account`, `get_job`, `wait_for_job`, `list_voices`, `get_music_status`. Tool tulis ditolak. |
+| `mcp` | Alias penuh (kompatibilitas). |
+
+Di halaman persetujuan (consent), pengguna bisa memilih **Hanya baca** alih-alih akses penuh — sesuai anjuran Muse untuk menyediakan opsi read-only. Bila token hanya-baca dipakai untuk tool tulis, server menjawab error yang jelas (tidak memotong kredit).
+
+## API key (alat pengembang)
+
+Buat API key di [halaman API key dashboard](/register), lalu:
+
+```json theme={null}
+{
+  "mcpServers": {
+    "vidgen": {
+      "type": "http",
+      "url": "https://vidgen.id/mcp",
+      "headers": { "Authorization": "Bearer vg_GANTI_DENGAN_KEY_KAMU" }
+    }
+  }
+}
+```
+
+API key tidak punya scope — selalu akses penuh. Jangan tempel key di tempat umum; setiap panggilan memotong kredit akun pemiliknya.
+
+<Note>
+  Tanpa kredensial yang valid, `/mcp` membalas `401` dengan tantangan `WWW-Authenticate` yang menunjuk ke protected resource metadata.
+</Note>

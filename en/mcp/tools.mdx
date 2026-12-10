@@ -1,0 +1,65 @@
+---
+title: "Tools & references"
+description: "The full list of the Vidgen MCP server's 11 tools with their key parameters, read/write classification, and how to send multiple references (image, video, audio) for any model."
+keywords: ["MCP tools", "list_models", "generate", "upload_reference", "multi reference", "mcp tool reference"]
+---
+
+The Vidgen MCP server exposes **11 tools**. Each tool is a thin layer over the REST API, so credit rules, validation, and model limits still apply.
+
+## Tool list
+
+| Tool | Access | Purpose | Key parameters |
+| --- | --- | --- | --- |
+| `list_models` | Read | Active model catalog (video/image/audio) + pricing & reference limits, real time from `/api/v1/models`. | `category` |
+| `get_account` | Read | Credit balance, Unlimited status, and usage limits. | — |
+| `upload_reference` | Write | Upload one image/video/audio reference from a URL or base64. | `url`/`data`, `type`, `model` |
+| `generate` | Write (sensitive) | Create a video/image job. Charges credits. | `model`, `prompt`, `parameters`, `references`, `idempotency_key` |
+| `get_job` | Read | Status of one video/image job. | `job_id` |
+| `wait_for_job` | Read | Poll until the job succeeds or fails. | `job_id`, `timeout_seconds` |
+| `generate_speech` | Write | Text-to-speech → MP3 URL. | `text`, `voice`/`voice_index`, `pitch`, `rate` |
+| `list_voices` | Read | TTS voice list. | `language`, `locale` |
+| `generate_music` | Write (sensitive) | Create a Suno song (original). Charges credits. | `model`, `version`, `mode`, `title`, `style`, `lyrics` |
+| `generate_cover` | Write (sensitive) | Create a Suno cover from reference audio. Charges credits. | `model`, `version`, `audio_url`, `title`, `style` |
+| `get_music_status` | Read | Status of one music/cover job. | `job_id` |
+
+"Sensitive" = charges credits and has real consequences; clients should request user approval (human-in-the-loop). With a **read-only scope** token, all Write tools are rejected by the server.
+
+<Note>
+  This classification is also published as MCP tool annotations (`readOnlyHint`, `destructiveHint`) so clients like Muse can group tools automatically.
+</Note>
+
+## Sending multiple references (image/video/audio)
+
+The standard flow for image-to-video, reference-to-video, or models that accept several images/videos/audios:
+
+1. **Upload each file** with `upload_reference` (one file per call). Pass the target `model` so its reference rules (video duration, limits, conversion) are applied.
+2. `upload_reference` returns an **asset** object (`id`, `url`, `file_url`, `type`, `filename`, `duration?`, `width?`, `height?`).
+3. **Collect** those asset objects into one array and send it as `references` in the `generate` tool.
+
+```json theme={null}
+{
+  "model": "wan-3.0-v3",
+  "prompt": "scene follows the motion, dusk light",
+  "references": [
+    { "id": "ref_api_...png", "type": "image", "filename": "ref_api_...png", "url": "/api/media/ref_api_...png" },
+    { "id": "ref_api_...mp4", "type": "video", "filename": "ref_api_...mp4", "url": "/api/media/ref_api_...mp4" }
+  ]
+}
+```
+
+The `generate` tool accepts the asset object **as-is**, or the full `upload_reference` response (`{ success, asset }`) — both are accepted and normalized automatically.
+
+## Limits enforced by the server
+
+Reference limits **differ per model** and are read from the catalog (`capabilities`). The server rejects requests that violate them **before** charging credits:
+
+- `maxReferenceImages` / `maxReferenceVideos` / `maxReferenceAudios` (0 = that type is not accepted)
+- `minReferenceImages`, `minReferenceVideos`
+- `minReferenceImagesWithVideo` / `maxReferenceImagesWithVideo` (images when a video is present)
+- `maxReferenceVideoTotalSeconds` (total duration of all reference videos) and the combined cap with output duration
+
+Per-file size/format: images JPG/PNG/WebP, video MP4/WebM, audio MP3/WAV; max **100 MB** per file; 60 uploads/hour.
+
+<Warning>
+  Example: a **text-only** model (e.g. Seedance 2.5 Flash) rejects all references; an image model accepts images only; motion control needs a 3–30 second video. Read `capabilities` from `list_models` before sending `references`.
+</Warning>

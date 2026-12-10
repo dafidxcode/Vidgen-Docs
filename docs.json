@@ -115,6 +115,15 @@
             "icon": "book-open",
             "groups": [
               {
+                "group": "MCP",
+                "pages": [
+                  "guides/mcp",
+                  "mcp/tools",
+                  "mcp/authentication",
+                  "mcp/muse"
+                ]
+              },
+              {
                 "group": "Mulai",
                 "pages": [
                   "index",
@@ -128,7 +137,6 @@
               {
                 "group": "Panduan",
                 "pages": [
-                  "guides/mcp",
                   "guides/nodejs",
                   "guides/python",
                   "guides/handling-results",
@@ -198,6 +206,15 @@
             "icon": "book-open",
             "groups": [
               {
+                "group": "MCP",
+                "pages": [
+                  "en/guides/mcp",
+                  "en/mcp/tools",
+                  "en/mcp/authentication",
+                  "en/mcp/muse"
+                ]
+              },
+              {
                 "group": "Get started",
                 "pages": [
                   "en/index",
@@ -211,7 +228,6 @@
               {
                 "group": "Guides",
                 "pages": [
-                  "en/guides/mcp",
                   "en/guides/nodejs",
                   "en/guides/python",
                   "en/guides/handling-results",

@@ -8,7 +8,7 @@ Vidgen menyediakan **MCP server** (Model Context Protocol) sehingga asisten AI b
 
 - **URL**: `https://vidgen.id/mcp`
 - **Transport**: Streamable HTTP (stateless), dengan fallback untuk klien era 2025.
-- **Autentikasi**: API key Vidgen yang sama dengan REST API — `Authorization: Bearer vg_...` (atau header `x-api-key`).
+- **Autentikasi**: dua cara — **OAuth** untuk konektor aplikasi seperti ChatGPT (otomatis saat connect), atau **API key** Vidgen lewat header `Authorization: Bearer vg_...` / `x-api-key` untuk Claude Code, Cursor, dan alat pengembang lain.
 
 <Info>
   Butuh API key? Buat di [halaman API key dashboard](/register). Setiap panggilan tool memotong kredit akun pemilik key, jadi jangan tempel key di tempat umum.
@@ -29,6 +29,10 @@ Vidgen menyediakan **MCP server** (Model Context Protocol) sehingga asisten AI b
 | `generate_music` | Buat lagu Suno (original). |
 | `generate_cover` | Buat cover Suno dari audio referensi. |
 | `get_music_status` | Status satu job musik/cover. |
+
+## Claude (web, mobile & Desktop remote)
+
+Di Claude (claude.ai, app mobile, Cowork, dan Claude Desktop sebagai konektor remote) tambahkan **custom connector** dengan URL `https://vidgen.id/mcp`, lalu pilih **Sign-in method: API key** dan **Send as: `Authorization: Bearer`** (tempel API key Vidgen). Connector remote dipanggil dari cloud Anthropic, jadi server harus publik HTTPS port 443.
 
 ## Claude Code
 
@@ -91,14 +95,15 @@ Tambahkan ke `~/.cursor/mcp.json` (atau `.cursor/mcp.json`):
 
 ## ChatGPT
 
-Di ChatGPT (Connectors / Developer mode), tambahkan **custom connector**:
+ChatGPT menyambung lewat **OAuth** (konektor ChatGPT tidak mendukung header/API key). Di ChatGPT (Connectors / Developer mode), tambahkan **custom connector**:
 
-- **Server URL**: `https://vidgen.id/mcp`
-- **Authentication**: kirim header `Authorization: Bearer vg_...` (atau `x-api-key`).
+1. **Server URL**: `https://vidgen.id/mcp`
+2. **Authentication**: **OAuth** — biarkan ChatGPT menemukan detailnya sendiri.
+3. Saat connect, ChatGPT membuka halaman login Vidgen; masuk lalu klik **Izinkan**. Access token di-refresh otomatis.
 
-<Warning>
-  Ketersediaan opsi header pada konektor ChatGPT bergantung pada paket & versi. Bila konektormu hanya mendukung OAuth, gunakan klien MCP yang mendukung header (Claude Code, Cursor, `mcp-remote`) atau panggil REST API langsung.
-</Warning>
+<Info>
+  Vidgen menyediakan metadata OAuth standar: authorization server di `/.well-known/oauth-authorization-server` dan protected resource di `/.well-known/oauth-protected-resource`. Registrasi klien dinamis (DCR) dan PKCE (S256) didukung.
+</Info>
 
 <Note>
   Key selalu dikirim lewat header (bukan query string) dan wajib HTTPS. Karena MCP hanya lapisan tipis di atas REST API, aturan kredit dan batas pemakaian [tetap berlaku](/concepts/concurrency-limits).

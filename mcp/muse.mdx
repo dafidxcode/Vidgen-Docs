@@ -1,0 +1,47 @@
+---
+title: "Muse (Meta)"
+description: "Menyambungkan MCP server Vidgen ke Muse, asisten AI Meta: syarat auth, klasifikasi tool Read/Write/Sensitive, opsi hanya-baca, dan informasi untuk pengajuan connector (submission)."
+keywords: ["Muse", "Meta connector", "Muse MCP", "platform.muse.ai", "connector submission"]
+---
+
+[Muse](https://platform.muse.ai/docs) adalah platform konektor milik **Meta** untuk asisten AI mereka. Muse mendukung connector berbasis **API maupun MCP**, dan Vidgen MCP server sudah cocok dengan syarat teknis Muse.
+
+<Info>
+  Berbeda dari konektor developer di ChatGPT atau Claude, Muse adalah program **submission + review**: connector harus diajukan, ditinjau (verifikasi bisnis, keamanan & privasi, QA end-to-end), lalu baru muncul di **Settings > Connectors**.
+</Info>
+
+## Kesesuaian dengan syarat Muse
+
+| Syarat Muse | Vidgen |
+| --- | --- |
+| MCP (Streamable HTTP) | ✅ `https://vidgen.id/mcp` |
+| Auth **OAuth** | ✅ OAuth 2.1 (DCR + PKCE S256), metadata di `/.well-known/*` |
+| Auth **API key** | ✅ `Authorization: Bearer vg_...` / `x-api-key` |
+| Klasifikasi tool Read/Write/Sensitive | ✅ diterbitkan sebagai anotasi tool (`readOnlyHint`, `destructiveHint`) |
+| Opsi akses **Read Only** | ✅ scope `mcp.read` (pilihan di halaman consent) |
+
+## Klasifikasi tool untuk Muse
+
+| Klasifikasi | Tool |
+| --- | --- |
+| **Read** | `list_models`, `get_account`, `get_job`, `wait_for_job`, `list_voices`, `get_music_status` |
+| **Write** | `upload_reference`, `generate_speech` |
+| **Sensitive write** (memotong kredit) | `generate`, `generate_music`, `generate_cover` |
+
+Dengan token **scope `mcp.read`**, semua tool Write ditolak di server — Muse bisa menawarkan mode hanya-baca untuk akun pengguna.
+
+## Menyambungkan
+
+1. **Server URL**: `https://vidgen.id/mcp`
+2. **Authentication**: **OAuth** (biarkan Muse menemukan metadata) **atau** **API key**.
+   - OAuth: Muse membuka `https://vidgen.id/oauth/authorize` → pengguna login Vidgen → setujui (bisa **Hanya baca**).
+   - API key: sediakan key `vg_...` (header `Authorization: Bearer`).
+
+## Catatan pengajuan (submission)
+
+Untuk listing resmi di Muse, siapkan hal berikut (lihat paket submission internal):
+
+- **Dokumentasi tool**: nama, deskripsi, input/output, klasifikasi Read/Write/Sensitive, efek samping, penanganan status, error, dan rate limit.
+- **Setup auth**: endpoint, metadata OAuth (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`), scope, atau API key.
+- **Akun tes**: Muse mensyaratkan akun tes yang **tidak bergantung pada SMS/email code, magic link, atau MFA interaktif**, dan dapat diotomasi. Karena login OAuth Vidgen memakai Google (interaktif), sediakan jalur **API key** untuk akun tes agar QA otomatis Muse tetap berjalan.
+- **Keamanan & privasi**: enkripsi transit/at-rest, least privilege, isolasi data per pengguna, kebijakan retensi.

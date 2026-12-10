@@ -1,0 +1,65 @@
+---
+title: "Tool & referensi"
+description: "Daftar lengkap 11 tool MCP server Vidgen beserta parameter utama, klasifikasi baca/tulis, dan cara mengirim banyak referensi (gambar, video, audio) untuk semua model."
+keywords: ["MCP tools", "list_models", "generate", "upload_reference", "multi reference", "mcp tool reference"]
+---
+
+MCP server Vidgen menyediakan **11 tool**. Setiap tool adalah lapisan tipis di atas REST API, jadi aturan kredit, validasi, dan batas model tetap berlaku.
+
+## Daftar tool
+
+| Tool | Akses | Fungsi | Parameter utama |
+| --- | --- | --- | --- |
+| `list_models` | Baca | Katalog model aktif (video/image/audio) + harga & batas referensi, real time dari `/api/v1/models`. | `category` |
+| `get_account` | Baca | Saldo kredit, status Unlimited, dan batas pemakaian. | — |
+| `upload_reference` | Tulis | Unggah satu referensi gambar/video/audio dari URL atau base64. | `url`/`data`, `type`, `model` |
+| `generate` | Tulis (sensitive) | Buat job video/gambar. Memotong kredit. | `model`, `prompt`, `parameters`, `references`, `idempotency_key` |
+| `get_job` | Baca | Status satu job video/gambar. | `job_id` |
+| `wait_for_job` | Baca | Polling sampai job selesai/gagal. | `job_id`, `timeout_seconds` |
+| `generate_speech` | Tulis | Text-to-speech → URL MP3. | `text`, `voice`/`voice_index`, `pitch`, `rate` |
+| `list_voices` | Baca | Daftar suara TTS. | `language`, `locale` |
+| `generate_music` | Tulis (sensitive) | Buat lagu Suno (original). Memotong kredit. | `model`, `version`, `mode`, `title`, `style`, `lyrics` |
+| `generate_cover` | Tulis (sensitive) | Buat cover Suno dari audio referensi. Memotong kredit. | `model`, `version`, `audio_url`, `title`, `style` |
+| `get_music_status` | Baca | Status satu job musik/cover. | `job_id` |
+
+"Sensitive" = memotong kredit dan konsekuensinya nyata; klien sebaiknya meminta persetujuan pengguna (human-in-the-loop). Dengan token **scope hanya-baca**, semua tool Tulis ditolak di server.
+
+<Note>
+  Klasifikasi ini juga diterbitkan sebagai anotasi tool MCP (`readOnlyHint`, `destructiveHint`) sehingga klien seperti Muse dapat mengelompokkan tool secara otomatis.
+</Note>
+
+## Mengirim banyak referensi (image/video/audio)
+
+Alur standar untuk image-to-video, reference-to-video, atau model yang menerima beberapa gambar/video/audio:
+
+1. **Unggah tiap berkas** dengan `upload_reference` (satu berkas per panggilan). Kirim `model` target agar aturan referensinya (durasi video, batas, konversi) diterapkan.
+2. `upload_reference` mengembalikan objek **asset** (`id`, `url`, `file_url`, `type`, `filename`, `duration?`, `width?`, `height?`).
+3. **Kumpulkan** objek asset itu ke satu larik, lalu kirim sebagai `references` di tool `generate`.
+
+```json theme={null}
+{
+  "model": "wan-3.0-v3",
+  "prompt": "adegan mengikuti gerakan, cahaya senja",
+  "references": [
+    { "id": "ref_api_...png", "type": "image", "filename": "ref_api_...png", "url": "/api/media/ref_api_...png" },
+    { "id": "ref_api_...mp4", "type": "video", "filename": "ref_api_...mp4", "url": "/api/media/ref_api_...mp4" }
+  ]
+}
+```
+
+Tool `generate` menerima objek asset **apa adanya**, atau respons `upload_reference` utuh (`{ success, asset }`) — keduanya diterima dan dinormalkan otomatis.
+
+## Batas yang ditegakkan server
+
+Batas referensi **berbeda per model** dan dibaca dari katalog (`capabilities`). Server menolak permintaan yang melanggar **sebelum** kredit dipotong:
+
+- `maxReferenceImages` / `maxReferenceVideos` / `maxReferenceAudios` (0 = jenis itu tidak diterima)
+- `minReferenceImages`, `minReferenceVideos`
+- `minReferenceImagesWithVideo` / `maxReferenceImagesWithVideo` (gambar saat ada video)
+- `maxReferenceVideoTotalSeconds` (total durasi semua video referensi) dan cap gabungan dengan durasi output
+
+Ukuran/format per berkas: gambar JPG/PNG/WebP, video MP4/WebM, audio MP3/WAV; maks **100 MB** per berkas; 60 unggahan/jam.
+
+<Warning>
+  Contoh: model **hanya-teks** (mis. Seedance 2.5 Flash) menolak semua referensi; model gambar hanya menerima gambar; motion control butuh video 3–30 detik. Baca `capabilities` dari `list_models` sebelum mengirim `references`.
+</Warning>

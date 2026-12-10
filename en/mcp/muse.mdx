@@ -1,0 +1,47 @@
+---
+title: "Muse (Meta)"
+description: "Connect the Vidgen MCP server to Muse, Meta's AI assistant: auth requirements, Read/Write/Sensitive tool classification, the read-only option, and connector submission information."
+keywords: ["Muse", "Meta connector", "Muse MCP", "platform.muse.ai", "connector submission"]
+---
+
+[Muse](https://platform.muse.ai/docs) is **Meta's** connector platform for their AI assistant. Muse supports **API and MCP** connectors, and the Vidgen MCP server already meets Muse's technical requirements.
+
+<Info>
+  Unlike developer connectors in ChatGPT or Claude, Muse is a **submission + review** program: the connector must be submitted, reviewed (business verification, security & privacy, end-to-end QA), and only then appears under **Settings > Connectors**.
+</Info>
+
+## Fits Muse's requirements
+
+| Muse requirement | Vidgen |
+| --- | --- |
+| MCP (Streamable HTTP) | ✅ `https://vidgen.id/mcp` |
+| **OAuth** auth | ✅ OAuth 2.1 (DCR + PKCE S256), metadata at `/.well-known/*` |
+| **API key** auth | ✅ `Authorization: Bearer vg_...` / `x-api-key` |
+| Read/Write/Sensitive tool classification | ✅ published as tool annotations (`readOnlyHint`, `destructiveHint`) |
+| **Read Only** option | ✅ scope `mcp.read` (choice on the consent page) |
+
+## Tool classification for Muse
+
+| Classification | Tools |
+| --- | --- |
+| **Read** | `list_models`, `get_account`, `get_job`, `wait_for_job`, `list_voices`, `get_music_status` |
+| **Write** | `upload_reference`, `generate_speech` |
+| **Sensitive write** (charges credits) | `generate`, `generate_music`, `generate_cover` |
+
+With a **`mcp.read` scope** token, all Write tools are rejected by the server — Muse can offer a read-only mode for a user's account.
+
+## Connecting
+
+1. **Server URL**: `https://vidgen.id/mcp`
+2. **Authentication**: **OAuth** (let Muse discover the metadata) **or** **API key**.
+   - OAuth: Muse opens `https://vidgen.id/oauth/authorize` → the user logs into Vidgen → approves (can choose **Read only**).
+   - API key: provide a `vg_...` key (header `Authorization: Bearer`).
+
+## Submission notes
+
+To be listed in Muse, prepare the following (see the internal submission pack):
+
+- **Tool documentation**: name, description, input/output, Read/Write/Sensitive classification, side effects, status handling, errors, and rate limits.
+- **Auth setup**: endpoint, OAuth metadata (`/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource`), scopes, or API key.
+- **Test account**: Muse requires a test account that **does not depend on SMS/email codes, magic links, or interactive MFA**, and can be automated. Because Vidgen's OAuth login uses Google (interactive), provide an **API key** path for the test account so Muse's automated QA still works.
+- **Security & privacy**: encryption in transit/at rest, least privilege, per-user data isolation, retention policy.
